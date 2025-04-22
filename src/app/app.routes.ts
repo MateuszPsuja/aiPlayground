@@ -1,3 +1,13 @@
 import { Routes } from '@angular/router';
+import { HomeComponent } from './home/home.component';
+import { ThreeDExperimentComponent } from './three-d-experiment/three-d-experiment.component';
+import { FractalsComponent } from './fractals/fractals.component';
+import { CalculatorComponent } from './calculator/component/calculator/calculator.component';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+    { path: 'home', component: HomeComponent },
+    { path: 'three-d-experiment', component: ThreeDExperimentComponent },
+    { path: 'fractals', component: FractalsComponent },
+    { path: '', redirectTo: '/home', pathMatch: 'full' },
+    { path: 'calculator', component: CalculatorComponent}
+];

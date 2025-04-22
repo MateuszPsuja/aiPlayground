@@ -1,0 +1,20 @@
+<div class="container" style="height: auto; display: flex; flex-direction: column; justify-content: flex-start;">
+  <div #rendererContainer style="width: 100%; height: 60vh; border-radius: 8px; overflow: hidden;"></div>
+  <div class="controls-container">
+    <div class="speech-controls">
+      <div class="input-group">
+        <input
+          type="text"
+          id="speechInput"
+          class="speech-input"
+          placeholder="Enter text for the face to speak..."
+          (keyup.enter)="generateSpeech()">
+        <button class="speech-button" (click)="generateSpeech()">
+          <span class="button-text">Speak</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+

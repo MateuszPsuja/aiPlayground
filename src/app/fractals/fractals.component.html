@@ -1,0 +1,26 @@
+<header>
+  <h1>Fractal Visualization</h1>
+  <div class="links">
+    <a routerLink="/">Home</a>
+  </div>
+</header>
+
+<div class="fractal-container">
+  <canvas #canvas></canvas>
+</div>
+
+<div class="controls">
+  <!-- ...existing control groups... -->
+  <div class="control-group">
+    <label for="fractalType">Fractal Type:</label>
+    <select id="fractalType" [(ngModel)]="fractalType" (change)="updateFractal()">
+      <option value="mandelbrot">Mandelbrot</option>
+      <option value="julia">Julia</option>
+      <option value="burning_ship">Burning Ship</option>
+    </select>
+  </div>
+  <div class="control-group">
+    <button (click)="toggleAnimation()">{{ animate ? 'Stop Animation' : 'Start Animation' }}</button>
+    <button (click)="resetView()">Reset View</button>
+  </div>
+</div>

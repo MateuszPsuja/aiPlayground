@@ -1,0 +1,64 @@
+.container {
+  background-color: #f5f5f5;
+  padding: 20px;
+}
+
+.controls-container {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.speech-controls {
+  display: flex;
+  justify-content: center;
+  flex: 1;
+  min-width: 300px;
+}
+
+.input-group {
+  display: flex;
+  width: 100%;
+  max-width: 600px;
+}
+
+.speech-input {
+  flex: 1;
+  padding: 12px 15px;
+  border: 1px solid #ccc;
+  border-radius: 4px 0 0 4px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.3s;
+
+  &:focus {
+    border-color: #4a90e2;
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+  }
+}
+
+.speech-button {
+  padding: 12px 20px;
+  background-color: #4a90e2;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s;
+  border-radius: 0 4px 4px 0;
+
+  &:hover {
+    background-color: #3a7bc8;
+  }
+
+  &:active {
+    background-color: #2a6cb8;
+  }
+}
+
+.button-text {
+  display: inline-block;
+}
