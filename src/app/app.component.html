@@ -1,10 +1,25 @@
-<nav>
-    <ul>
-        <li><a routerLink="/home">Home</a></li>
-        <li><a routerLink="/three-d-experiment">3D Experiment</a></li>
-        <li><a routerLink="/fractals">Fractals</a></li>
-        <li><a routerLink="/calculator">Calculator</a></li>
-    </ul>
-</nav>
+<header class="app-header">
+    <div class="header-container">
+        <div class="logo">
+            <h1>{{ title }}</h1>
+        </div>
+        <button class="mobile-menu-toggle" (click)="toggleMobileMenu()">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <nav [class.mobile-open]="mobileMenuOpen">
+            <ul>
+                <li><a routerLink="/home" routerLinkActive="active">Home</a></li>
+                <li><a routerLink="/earth" routerLinkActive="active">Earth</a></li>
+                <li><a routerLink="/three-d-experiment" routerLinkActive="active">3D Experiment</a></li>
+                <li><a routerLink="/fractals" routerLinkActive="active">Fractals</a></li>
+                <li><a routerLink="/calculator" routerLinkActive="active">Calculator</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
 
-<router-outlet />
+<main>
+    <router-outlet />
+</main>

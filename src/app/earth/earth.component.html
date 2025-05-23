@@ -1,0 +1,36 @@
+<div class="earth-container">
+  <h1>{{ title }}</h1>
+
+  <div class="visualization-area">
+    <div class="info-panel">
+      <h2>Interactive Earth Visualization</h2>
+      <p>Explore our planet Earth in 3D with country boundaries.</p>
+      <p>Interactions:</p>
+      <ul>
+        <li>Click and drag to rotate the view</li>
+        <li>Scroll to zoom in/out</li>
+        <li>Right-click and drag to pan</li>
+      </ul>
+
+      <div class="controls">
+        <button (click)="toggleRotation()">Toggle Rotation</button>
+        <button (click)="resetView()">Reset View</button>
+      </div>
+
+      <div class="features">
+        <h3>Features:</h3>
+        <ul>
+          <li>3D Earth representation with realistic textures</li>
+          <li>Cloud layer with transparency</li>
+          <li>Country boundaries</li>
+          <li>Realistic lighting</li>
+          <li>Interactive controls</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="earth-viewport">
+      <canvas #earthCanvas></canvas>
+    </div>
+  </div>
+</div>

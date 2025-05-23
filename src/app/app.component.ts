@@ -10,4 +10,9 @@ import { RouterModule } from '@angular/router';
 })
 export class AppComponent {
   title = 'AiPlayground';
+  mobileMenuOpen = false;
+
+  toggleMobileMenu() {
+    this.mobileMenuOpen = !this.mobileMenuOpen;
+  }
 }

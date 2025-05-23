@@ -6,8 +6,9 @@ import { CalculatorComponent } from './calculator/component/calculator/calculato
 
 export const routes: Routes = [
     { path: 'home', component: HomeComponent },
+    { path: 'earth', loadComponent: () => import('./earth/earth.component').then(m => m.EarthComponent) },
     { path: 'three-d-experiment', component: ThreeDExperimentComponent },
     { path: 'fractals', component: FractalsComponent },
     { path: '', redirectTo: '/home', pathMatch: 'full' },
-    { path: 'calculator', component: CalculatorComponent}
+    { path: 'calculator', component: CalculatorComponent }
 ];
