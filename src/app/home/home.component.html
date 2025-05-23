@@ -1,10 +1,250 @@
 <div class="animated-text-container">
   <h1 class="animated-text">Ai generated application</h1>
 </div>
-<div class="background-layers">
-  <div class="layer layer-1"></div>
-  <div class="layer layer-2"></div>
-  <div class="layer layer-3"></div>
-  <div class="carpet-pattern"></div>
-  <div class="carpet-pattern-2"></div>
+
+<div class="carpet-background">
+  <svg class="carpet-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+    <defs>
+      <!-- Organic border pattern -->
+      <pattern id="border-pattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+        <path d="M20,0 Q50,-10 80,0 Q100,20 100,50 Q110,80 100,100 Q80,120 50,100 Q20,110 0,100 Q-10,80 0,50 Q-10,20 20,0 Z"
+              fill="none" stroke="#6d4c41" stroke-width="1.5" transform="scale(0.9) translate(5,5)"/>
+        <path d="M50,20 Q65,35 80,50 Q65,65 50,80 Q35,65 20,50 Q35,35 50,20"
+              fill="none" stroke="#8d6e63" stroke-width="1" opacity="0.7"/>
+        <circle cx="50" cy="50" r="8" fill="#a1887f" opacity="0.6"/>
+      </pattern>
+
+      <!-- Organic floral pattern with animation -->
+      <pattern id="floral-pattern" x="0" y="0" width="80" height="80" patternUnits="userSpaceOnUse">
+        <!-- Flower shape -->
+        <path class="petal" d="M40,15 Q50,5 60,15 Q70,25 60,35 Q50,45 40,35 Q30,25 40,15 Z" fill="#8d6e63" opacity="0.5">
+          <animate attributeName="d"
+                   values="M40,15 Q50,5 60,15 Q70,25 60,35 Q50,45 40,35 Q30,25 40,15 Z;
+                           M38,12 Q50,0 62,12 Q74,25 62,38 Q50,48 38,38 Q26,25 38,12 Z;
+                           M40,15 Q50,5 60,15 Q70,25 60,35 Q50,45 40,35 Q30,25 40,15 Z"
+                   dur="15s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </path>
+        <path class="petal" d="M15,40 Q5,50 15,60 Q25,70 35,60 Q45,50 35,40 Q25,30 15,40 Z" fill="#8d6e63" opacity="0.5">
+          <animate attributeName="d"
+                   values="M15,40 Q5,50 15,60 Q25,70 35,60 Q45,50 35,40 Q25,30 15,40 Z;
+                           M12,38 Q0,50 12,62 Q25,74 38,62 Q48,50 38,38 Q25,26 12,38 Z;
+                           M15,40 Q5,50 15,60 Q25,70 35,60 Q45,50 35,40 Q25,30 15,40 Z"
+                   dur="14s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </path>
+        <path class="petal" d="M65,40 Q55,30 65,20 Q75,10 85,20 Q95,30 85,40 Q75,50 65,40 Z" fill="#8d6e63" opacity="0.5">
+          <animate attributeName="d"
+                   values="M65,40 Q55,30 65,20 Q75,10 85,20 Q95,30 85,40 Q75,50 65,40 Z;
+                           M62,38 Q52,28 62,18 Q75,6 88,18 Q98,28 88,38 Q75,50 62,38 Z;
+                           M65,40 Q55,30 65,20 Q75,10 85,20 Q95,30 85,40 Q75,50 65,40 Z"
+                   dur="16s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </path>
+        <path class="petal" d="M40,65 Q30,55 20,65 Q10,75 20,85 Q30,95 40,85 Q50,75 40,65 Z" fill="#8d6e63" opacity="0.5">
+          <animate attributeName="d"
+                   values="M40,65 Q30,55 20,65 Q10,75 20,85 Q30,95 40,85 Q50,75 40,65 Z;
+                           M38,62 Q28,52 18,62 Q6,75 18,88 Q28,98 38,88 Q50,75 38,62 Z;
+                           M40,65 Q30,55 20,65 Q10,75 20,85 Q30,95 40,85 Q50,75 40,65 Z"
+                   dur="13s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </path>
+        <circle cx="40" cy="40" r="6" fill="#5d4037" opacity="0.7">
+          <animate attributeName="r" values="6;7;6" dur="8s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </circle>
+      </pattern>
+
+      <!-- Organic medallion pattern with flowing animation -->
+      <pattern id="medallion-pattern" x="0" y="0" width="200" height="200" patternUnits="userSpaceOnUse">
+        <path class="medallion-outer" d="M100,20 C130,40 160,80 180,100 C160,120 130,160 100,180 C70,160 40,120 20,100 C40,80 70,40 100,20 Z"
+              fill="none" stroke="#795548" stroke-width="2" opacity="0.8">
+          <animate attributeName="d"
+                   values="M100,20 C130,40 160,80 180,100 C160,120 130,160 100,180 C70,160 40,120 20,100 C40,80 70,40 100,20 Z;
+                           M100,15 C135,35 165,75 185,100 C165,125 135,165 100,185 C65,165 35,125 15,100 C35,75 65,35 100,15 Z;
+                           M100,20 C130,40 160,80 180,100 C160,120 130,160 100,180 C70,160 40,120 20,100 C40,80 70,40 100,20 Z"
+                   dur="30s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </path>
+        <path class="medallion-inner" d="M100,40 C120,55 145,80 160,100 C145,120 120,145 100,160 C80,145 55,120 40,100 C55,80 80,55 100,40 Z"
+              fill="none" stroke="#6d4c41" stroke-width="1.5" opacity="0.7">
+          <animate attributeName="d"
+                   values="M100,40 C120,55 145,80 160,100 C145,120 120,145 100,160 C80,145 55,120 40,100 C55,80 80,55 100,40 Z;
+                           M100,35 C125,50 150,75 165,100 C150,125 125,150 100,165 C75,150 50,125 35,100 C50,75 75,50 100,35 Z;
+                           M100,40 C120,55 145,80 160,100 C145,120 120,145 100,160 C80,145 55,120 40,100 C55,80 80,55 100,40 Z"
+                   dur="25s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </path>
+        <circle cx="100" cy="100" r="15" fill="#3e2723" opacity="0.6">
+          <animate attributeName="r" values="15;17;15" dur="20s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </circle>
+
+        <!-- Small decorative elements with random offsets -->
+        <circle class="medallion-dot" cx="75" cy="60" r="4" fill="#a1887f" opacity="0.5">
+          <animate attributeName="cx" values="75;73;75" dur="18s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          <animate attributeName="cy" values="60;58;60" dur="22s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </circle>
+        <circle class="medallion-dot" cx="125" cy="60" r="4" fill="#a1887f" opacity="0.5">
+          <animate attributeName="cx" values="125;127;125" dur="19s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          <animate attributeName="cy" values="60;58;60" dur="23s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </circle>
+        <circle class="medallion-dot" cx="75" cy="140" r="4" fill="#a1887f" opacity="0.5">
+          <animate attributeName="cx" values="75;73;75" dur="17s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          <animate attributeName="cy" values="140;142;140" dur="21s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </circle>
+        <circle class="medallion-dot" cx="125" cy="140" r="4" fill="#a1887f" opacity="0.5">
+          <animate attributeName="cx" values="125;127;125" dur="20s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+          <animate attributeName="cy" values="140;142;140" dur="24s" repeatCount="indefinite" calcMode="spline"
+                   keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        </circle>
+      </pattern>
+
+      <!-- Filter for soft glow -->
+      <filter id="carpet-glow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+      </filter>
+    </defs>
+
+    <!-- Organic randomized background elements -->
+    <g class="carpet-base">
+      <!-- Varied background with curved elements instead of rectangles -->
+      <path d="M0,0 Q250,100 500,0 Q750,100 1000,0 L1000,1000 Q750,900 500,1000 Q250,900 0,1000 Z"
+            fill="url(#border-pattern)" opacity="0.6"/>
+
+      <!-- Middle layer with organic wave shape -->
+      <path class="carpet-middle" d="M100,100 Q300,50 500,100 Q700,150 900,100 Q950,300 900,500 Q850,700 900,900 Q700,850 500,900 Q300,950 100,900 Q50,700 100,500 Q150,300 100,100 Z"
+            fill="url(#floral-pattern)" opacity="0.7"/>
+
+      <!-- Inner decorative area with curved edges -->
+      <path class="carpet-center" d="M200,200 Q350,170 500,200 Q650,230 800,200 Q830,350 800,500 Q770,650 800,800 Q650,770 500,800 Q350,830 200,800 Q170,650 200,500 Q230,350 200,200 Z"
+            fill="url(#medallion-pattern)" opacity="0.8"/>
+    </g>
+
+    <!-- Central medallion with organic shape -->
+    <g class="carpet-medallion" filter="url(#carpet-glow)">
+      <!-- Main medallion shape with Bezier animation -->
+      <path d="M500,350 C550,380 580,440 600,500 C580,560 550,620 500,650 C450,620 420,560 400,500 C420,440 450,380 500,350 Z"
+            fill="#795548" opacity="0.7">
+        <animate attributeName="d"
+                 values="M500,350 C550,380 580,440 600,500 C580,560 550,620 500,650 C450,620 420,560 400,500 C420,440 450,380 500,350 Z;
+                         M500,360 C560,390 590,445 610,500 C590,555 560,610 500,640 C440,610 410,555 390,500 C410,445 440,390 500,360 Z;
+                         M500,350 C550,380 580,440 600,500 C580,560 550,620 500,650 C450,620 420,560 400,500 C420,440 450,380 500,350 Z"
+                 dur="15s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+      </path>
+
+      <!-- Inner medallion details with smoother animation -->
+      <path d="M500,400 C530,420 550,460 560,500 C550,540 530,580 500,600 C470,580 450,540 440,500 C450,460 470,420 500,400 Z"
+            fill="#8d6e63" opacity="0.6">
+        <animate attributeName="d"
+                 values="M500,400 C530,420 550,460 560,500 C550,540 530,580 500,600 C470,580 450,540 440,500 C450,460 470,420 500,400 Z;
+                         M500,395 C535,415 555,455 565,500 C555,545 535,585 500,605 C465,585 445,545 435,500 C445,455 465,415 500,395 Z;
+                         M500,400 C530,420 550,460 560,500 C550,540 530,580 500,600 C470,580 450,540 440,500 C450,460 470,420 500,400 Z"
+                 dur="12s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.25 0.1 0.25 1; 0.25 0.1 0.25 1"/>
+      </path>
+      <circle cx="500" cy="500" r="30" fill="#3e2723" opacity="0.7">
+        <animate attributeName="r" values="30;33;30" dur="10s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+      </circle>
+    </g>
+
+    <!-- Wave ripple effect circles -->
+    <g class="wave-ripples">
+      <circle class="wave-ripple" cx="500" cy="500" r="50" stroke="#795548" stroke-width="1.5" fill="none" opacity="0.2">
+        <animate attributeName="r" values="50;400;50" dur="20s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        <animate attributeName="opacity" values="0.4;0;0.4" dur="20s" repeatCount="indefinite"/>
+      </circle>
+      <circle class="wave-ripple" cx="500" cy="500" r="50" stroke="#795548" stroke-width="1" fill="none" opacity="0.2">
+        <animate attributeName="r" values="50;400;50" dur="20s" begin="5s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        <animate attributeName="opacity" values="0.4;0;0.4" dur="20s" begin="5s" repeatCount="indefinite"/>
+      </circle>
+      <circle class="wave-ripple" cx="500" cy="500" r="50" stroke="#795548" stroke-width="1" fill="none" opacity="0.2">
+        <animate attributeName="r" values="50;400;50" dur="20s" begin="10s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        <animate attributeName="opacity" values="0.4;0;0.4" dur="20s" begin="10s" repeatCount="indefinite"/>
+      </circle>
+      <circle class="wave-ripple" cx="500" cy="500" r="50" stroke="#795548" stroke-width="0.5" fill="none" opacity="0.2">
+        <animate attributeName="r" values="50;400;50" dur="20s" begin="15s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+        <animate attributeName="opacity" values="0.4;0;0.4" dur="20s" begin="15s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Scattered decorative elements for randomness -->
+    <g class="decorative-elements">
+      <!-- Various curved shapes positioned randomly with Lissajous curve movements -->
+      <path class="decorative-shape" d="M250,250 C270,230 290,230 310,250 C330,270 330,290 310,310 C290,330 270,330 250,310 C230,290 230,270 250,250 Z"
+            fill="#d7ccc8" opacity="0.4">
+      </path>
+      <path class="decorative-shape" d="M750,250 C770,230 790,230 810,250 C830,270 830,290 810,310 C790,330 770,330 750,310 C730,290 730,270 750,250 Z"
+            fill="#d7ccc8" opacity="0.4">
+      </path>
+      <path class="decorative-shape" d="M250,750 C270,730 290,730 310,750 C330,770 330,790 310,810 C290,830 270,830 250,810 C230,790 230,770 250,750 Z"
+            fill="#d7ccc8" opacity="0.4">
+      </path>
+      <path class="decorative-shape" d="M750,750 C770,730 790,730 810,750 C830,770 830,790 810,810 C790,830 770,830 750,810 C730,790 730,770 750,750 Z"
+            fill="#d7ccc8" opacity="0.4">
+      </path>
+
+      <!-- Fibonacci spiral paths for decorative elements -->
+      <path class="fibonacci-path" d="M500,500 Q600,400 700,500 Q800,600 700,700 Q600,800 500,700 Q400,600 500,500 Z"
+            fill="none" stroke="#a1887f" stroke-width="0.5" opacity="0.3">
+        <animate attributeName="d"
+                 values="M500,500 Q600,400 700,500 Q800,600 700,700 Q600,800 500,700 Q400,600 500,500 Z;
+                         M500,500 Q620,380 720,500 Q840,620 720,720 Q620,840 500,720 Q380,620 500,500 Z;
+                         M500,500 Q600,400 700,500 Q800,600 700,700 Q600,800 500,700 Q400,600 500,500 Z"
+                 dur="60s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+      </path>
+
+      <!-- Random small elements scattered throughout -->
+      <g class="small-elements">
+        <circle cx="300" cy="300" r="15" fill="#a1887f" opacity="0.3"/>
+        <circle cx="700" cy="300" r="10" fill="#a1887f" opacity="0.3"/>
+        <circle cx="300" cy="700" r="12" fill="#a1887f" opacity="0.3"/>
+        <circle cx="700" cy="700" r="8" fill="#a1887f" opacity="0.3"/>
+        <circle cx="500" cy="300" r="10" fill="#a1887f" opacity="0.3"/>
+        <circle cx="500" cy="700" r="10" fill="#a1887f" opacity="0.3"/>
+        <circle cx="300" cy="500" r="10" fill="#a1887f" opacity="0.3"/>
+        <circle cx="700" cy="500" r="10" fill="#a1887f" opacity="0.3"/>
+      </g>
+    </g>
+
+    <!-- Animated elements with sinusoidal movement -->
+    <g class="animated-elements">
+      <path class="sinusoidal-path" d="M500,300 C550,350 600,400 600,500 C600,600 550,650 500,700 C450,650 400,600 400,500 C400,400 450,350 500,300 Z"
+            fill="none" stroke="#a1887f" stroke-width="1" opacity="0.4">
+        <animate attributeName="d"
+                 values="M500,300 C550,350 600,400 600,500 C600,600 550,650 500,700 C450,650 400,600 400,500 C400,400 450,350 500,300 Z;
+                         M490,300 C540,360 610,410 610,500 C610,590 540,640 490,700 C440,640 370,590 370,500 C370,410 440,360 490,300 Z;
+                         M500,300 C550,350 600,400 600,500 C600,600 550,650 500,700 C450,650 400,600 400,500 C400,400 450,350 500,300 Z"
+                 dur="20s" repeatCount="indefinite" calcMode="spline"
+                 keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"/>
+      </path>
+    </g>
+
+    <!-- Floating particles that follow Perlin noise-like movement -->
+    <g class="perlin-particles">
+      <circle class="perlin-particle" cx="250" cy="250" r="3" fill="#8d6e63" opacity="0.4" id="p1"></circle>
+      <circle class="perlin-particle" cx="350" cy="150" r="2" fill="#8d6e63" opacity="0.3" id="p2"></circle>
+      <circle class="perlin-particle" cx="650" cy="250" r="4" fill="#8d6e63" opacity="0.4" id="p3"></circle>
+      <circle class="perlin-particle" cx="750" cy="150" r="2" fill="#8d6e63" opacity="0.3" id="p4"></circle>
+      <circle class="perlin-particle" cx="250" cy="650" r="3" fill="#8d6e63" opacity="0.4" id="p5"></circle>
+      <circle class="perlin-particle" cx="350" cy="750" r="2" fill="#8d6e63" opacity="0.3" id="p6"></circle>
+      <circle class="perlin-particle" cx="650" cy="750" r="4" fill="#8d6e63" opacity="0.4" id="p7"></circle>
+      <circle class="perlin-particle" cx="750" cy="650" r="2" fill="#8d6e63" opacity="0.3" id="p8"></circle>
+    </g>
+  </svg>
 </div>
