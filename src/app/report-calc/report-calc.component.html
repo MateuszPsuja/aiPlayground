@@ -1,0 +1,138 @@
+<div class="gold-calculator">
+  <h1>Gold Investment Calculator</h1>
+  
+  <!-- Chart Section -->
+  <div class="chart-container">
+    <canvas #chartCanvas width="400" height="200"></canvas>
+  </div>
+  
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+    <div class="card">
+      <h3>Original Gold Price</h3>
+      <p>${{ originalGoldPrice | number:'1.2-2' }}</p>
+    </div>
+    <div class="card">
+      <h3>Current Gold Price</h3>
+      <p>${{ currentGoldPrice | number:'1.2-2' }}</p>
+    </div>
+    <div class="card">
+      <h3>Total Money Gained</h3>
+      <p [class.positive]="totalMoneyGained > 0" [class.negative]="totalMoneyGained < 0">
+        ${{ totalMoneyGained | number:'1.2-2' }}
+      </p>
+    </div>
+  </div>
+  
+  <!-- Add New Purchase Form -->
+  <div class="add-purchase-form">
+    <h3>Add New Gold Purchase</h3>
+    <div class="form-row">
+      <input
+        type="text"
+        [(ngModel)]="newPurchase.name"
+        placeholder="Purchase Name"
+        class="form-input">
+      <input
+        type="number"
+        [(ngModel)]="newPurchase.buyPrice"
+        placeholder="Buy Price"
+        class="form-input"
+        step="0.01">
+      <input
+        type="number"
+        [(ngModel)]="newPurchase.currentPrice"
+        placeholder="Current Price"
+        class="form-input"
+        step="0.01">
+      <input
+        type="number"
+        [(ngModel)]="newPurchase.quantity"
+        placeholder="Quantity"
+        class="form-input"
+        min="1">
+      <button (click)="addPurchase()" class="add-btn">Add Purchase</button>
+    </div>
+  </div>
+  
+  <!-- Excel-like Table -->
+  <div class="table-container">
+    <h3>Gold Purchases</h3>
+    <table class="purchases-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Buy Price</th>
+          <th>Current Price</th>
+          <th>Quantity</th>
+          <th>Gain/Loss</th>
+          <th>Gain %</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let purchase of purchases">
+          <td>
+            <input
+              type="text"
+              [(ngModel)]="purchase.name"
+              (ngModelChange)="updatePurchase(purchase)"
+              class="table-input">
+          </td>
+          <td>
+            <input
+              type="number"
+              [(ngModel)]="purchase.buyPrice"
+              (ngModelChange)="updatePurchase(purchase)"
+              class="table-input"
+              step="0.01">
+          </td>
+          <td>
+            <input
+              type="number"
+              [(ngModel)]="purchase.currentPrice"
+              (ngModelChange)="updatePurchase(purchase)"
+              class="table-input"
+              step="0.01">
+          </td>
+          <td>
+            <input
+              type="number"
+              [(ngModel)]="purchase.quantity"
+              (ngModelChange)="updatePurchase(purchase)"
+              class="table-input"
+              min="1">
+          </td>
+          <td [class.positive]="purchase.gain > 0" [class.negative]="purchase.gain < 0">
+            ${{ purchase.gain | number:'1.2-2' }}
+          </td>
+          <td [class.positive]="purchase.gainPercentage > 0" [class.negative]="purchase.gainPercentage < 0">
+            {{ purchase.gainPercentage | number:'1.2-2' }}%
+          </td>
+          <td>
+            <button (click)="deletePurchase(purchase.id)" class="delete-btn">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot *ngIf="purchases.length > 0">
+        <tr class="totals-row">
+          <td><strong>Totals</strong></td>
+          <td><strong>${{ getTotalInvestment() | number:'1.2-2' }}</strong></td>
+          <td><strong>${{ getTotalCurrentValue() | number:'1.2-2' }}</strong></td>
+          <td><strong>{{ getTotalQuantity() }}</strong></td>
+          <td [class.positive]="totalMoneyGained > 0" [class.negative]="totalMoneyGained < 0">
+            <strong>${{ totalMoneyGained | number:'1.2-2' }}</strong>
+          </td>
+          <td [class.positive]="totalMoneyGained > 0" [class.negative]="totalMoneyGained < 0">
+            <strong>{{ getTotalInvestment() > 0 ? ((totalMoneyGained / getTotalInvestment()) * 100 | number:'1.2-2') : 0 }}%</strong>
+          </td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    
+    <div *ngIf="purchases.length === 0" class="empty-state">
+      <p>No purchases added yet. Add your first gold purchase above!</p>
+    </div>
+  </div>
+</div>
