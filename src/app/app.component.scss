@@ -121,7 +121,12 @@ nav {
 main {
   margin-top: 60px; /* Height of header */
   flex: 1;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 60px);
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 0;
 }
 
 /* Responsive Design */
