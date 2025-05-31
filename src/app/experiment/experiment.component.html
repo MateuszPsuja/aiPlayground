@@ -1,0 +1,26 @@
+<div *ngIf="stocksData">
+  <h2>Stock Data for AAPL</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Open</th>
+        <th>High</th>
+        <th>Low</th>
+        <th>Close</th>
+        <th>Volume</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let entry of (stocksData | keyvalue)">
+        <td>{{ entry.key }}</td>
+        <td>{{ entry.value['1. open'] }}</td>
+        <td>{{ entry.value['2. high'] }}</td>
+        <td>{{ entry.value['3. low'] }}</td>
+        <td>{{ entry.value['4. close'] }}</td>
+        <td>{{ entry.value['5. volume'] }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p *ngIf="!stocksData">Loading stock data...</p>
