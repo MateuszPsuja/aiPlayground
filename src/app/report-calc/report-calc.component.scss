@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 // Variables
 $primary-color: #3498db;
 $primary-dark: #2980b9;
@@ -176,11 +178,11 @@ h1 {
   width: 100%;
 
   &:hover {
-    background: darken($secondary-color, 10%);
+    background: color.adjust($secondary-color, $lightness: -10%);
   }
 
   &:disabled {
-    background: lighten($secondary-color, 20%);
+    background: color.adjust($secondary-color, $lightness: 20%);
     cursor: not-allowed;
   }
 }

@@ -1,0 +1,95 @@
+// Compact layout with reduced spacing
+.container {
+  padding: 1rem; // Reduced from default bootstrap padding
+}
+
+// Override Bootstrap spacing classes for tighter layout
+.mt-4 {
+  margin-top: 1rem !important; // Reduced from 1.5rem
+}
+
+.mb-3 {
+  margin-bottom: 0.75rem !important; // Reduced from 1rem
+}
+
+.mt-2 {
+  margin-top: 0.5rem !important; // Reduced from 0.5rem (kept same)
+}
+
+// Reduce spacing between rows
+.row {
+  margin-bottom: 0.75rem; // Add small spacing between sections
+  
+  &:last-child {
+    margin-bottom: 0; // Remove margin from last row
+  }
+}
+
+// Compact alert styling
+.alert {
+  margin-bottom: 0.75rem !important; // Reduced spacing
+  padding: 0.75rem !important; // Reduced padding
+}
+
+// Compact heading
+h2 {
+  margin-bottom: 0.75rem !important; // Reduced spacing after heading
+  font-size: 1.5rem; // Slightly smaller heading
+}
+
+// Compact form elements
+.form-label {
+  margin-bottom: 0.25rem !important; // Reduced label spacing
+}
+
+select {
+  margin-bottom: 0.5rem !important; // Reduced from 1rem
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+// Compact chart container
+.chart-container {
+  margin-top: 0.5rem; // Reduced top margin
+}
+
+// Compact loading section
+.text-center {
+  p {
+    margin-bottom: 0.5rem !important; // Reduce loading text spacing
+  }
+}
+
+// Legacy table styles (kept for compatibility)
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5rem; // Reduced from 2rem
+
+  thead {
+    background-color: #f4f4f4;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.1rem;
+
+    th {
+      padding: 0.5rem;
+      text-align: left;
+    }
+  }
+
+  tbody {
+    tr:nth-of-type(odd) {
+      background-color: #f9f9f9;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    td {
+      padding: 0.5rem;
+      border-top: 1px solid #dddddd;
+    }
+  }
+}
