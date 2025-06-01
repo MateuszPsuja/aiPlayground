@@ -2,128 +2,119 @@
   <!-- Bootstrap Tabs -->
   <ul class="nav nav-tabs" id="stockChartTabs" role="tablist">
     <li class="nav-item" role="presentation">
-      <button class="nav-link active" id="all-stocks-tab" data-bs-toggle="tab" data-bs-target="#all-stocks" 
-              type="button" role="tab" aria-controls="all-stocks" aria-selected="true" (click)="setActiveTab('multiline')">
+      <button class="nav-link" 
+              [class.active]="activeTab === 'multiline'"
+              id="all-stocks-tab" 
+              type="button" 
+              role="tab" 
+              aria-controls="all-stocks" 
+              [attr.aria-selected]="activeTab === 'multiline'"
+              (click)="setActiveTab('multiline')">
         All Stocks Comparison
       </button>
     </li>
     <li class="nav-item" role="presentation">
-      <button class="nav-link" id="single-stock-tab" data-bs-toggle="tab" data-bs-target="#single-stock" 
-              type="button" role="tab" aria-controls="single-stock" aria-selected="false" (click)="setActiveTab('candlestick')">
+      <button class="nav-link" 
+              [class.active]="activeTab === 'candlestick'"
+              id="single-stock-tab" 
+              type="button" 
+              role="tab" 
+              aria-controls="single-stock" 
+              [attr.aria-selected]="activeTab === 'candlestick'"
+              (click)="setActiveTab('candlestick')">
         Single Stock Candlestick
       </button>
     </li>
   </ul>
 
   <!-- Tab Content -->
-  <div class="tab-content" id="stockChartTabsContent">
+  <div class="tab-content mt-3" id="stockChartTabsContent">
     
     <!-- All Stocks Tab -->
-    <div class="tab-pane fade show active" id="all-stocks" role="tabpanel" aria-labelledby="all-stocks-tab">
-      <div class="mt-3">
-        <!-- Loading indicator for multi-stock -->
-        <div *ngIf="isLoading && activeTab === 'multiline'" class="text-center">
-          <div class="spinner-border" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-          <p class="mt-2">Loading data for all stocks...</p>
+    <div *ngIf="activeTab === 'multiline'">
+      <!-- Loading indicator for multi-stock -->
+      <div *ngIf="isLoading" class="text-center">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Loading...</span>
         </div>
+        <p class="mt-2">Loading data for all stocks...</p>
+      </div>
 
-        <!-- Error message for multi-stock -->
-        <div *ngIf="errorMessage && activeTab === 'multiline'" class="alert alert-danger" role="alert">
-          {{ errorMessage }}
+      <!-- Error message for multi-stock -->
+      <div *ngIf="errorMessage" class="alert alert-danger" role="alert">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Multi-line Chart display -->
+      <div *ngIf="!isLoading && !errorMessage && chartData.datasets && chartData.datasets.length > 0">
+        <h2>Multi-Stock Comparison Chart</h2>
+        <div class="alert alert-info" role="alert">
+          <strong>Data Source:</strong> {{ dataSource }}
         </div>
-
-        <!-- Multi-line Chart display -->
-        <div *ngIf="activeTab === 'multiline' && !isLoading && !errorMessage && chartData.datasets && chartData.datasets.length > 0">
-          <h2>Multi-Stock Comparison Chart</h2>
-          <div class="alert alert-info" role="alert">
-            <strong>Data Source:</strong> {{ dataSource }}
-          </div>
-          <div class="chart-container" style="height: 500px;">
-            <canvas baseChart 
-                    [data]="chartData" 
-                    [options]="chartOptions" 
-                    [type]="ngChartType">
-            </canvas>
-          </div>
+        <div class="chart-container" style="height: 500px;">
+          <canvas baseChart 
+                  [data]="chartData" 
+                  [options]="chartOptions" 
+                  [type]="ngChartType">
+          </canvas>
         </div>
       </div>
     </div>
 
     <!-- Single Stock Tab -->
-    <div class="tab-pane fade" id="single-stock" role="tabpanel" aria-labelledby="single-stock-tab">
+    <div *ngIf="activeTab === 'candlestick'">
+      <!-- Stock Symbol Selection -->
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label for="stockSymbol" class="form-label">Select Stock Symbol:</label>
+          <select id="stockSymbol" class="form-select" [(ngModel)]="selectedStockSymbol" (change)="onStockSymbolChange()">
+            <option *ngFor="let symbol of stockSymbols" [value]="symbol">{{ symbol }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Loading indicator for single stock -->
+      <div *ngIf="isLoading" class="text-center">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading stock data for {{ selectedStockSymbol }}...</p>
+      </div>
+
+      <!-- Error message for single stock -->
+      <div *ngIf="errorMessage" class="alert alert-danger" role="alert">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Candlestick Chart display -->
+      <div *ngIf="!isLoading">
+        <h2>Candlestick Chart for {{ selectedStockSymbol }}</h2>
+        <div *ngIf="dataSource" class="alert alert-info" role="alert">
+          <strong>Data Source:</strong> {{ dataSource }}
+        </div>
+        
+        <!-- Show chart if we have data -->
+        <div *ngIf="chartData && chartData.datasets && chartData.datasets.length > 0" class="chart-container" style="height: 500px;">
+          <canvas baseChart 
+                  [data]="chartData"
+                  [options]="chartOptions" 
+                  [type]="ngChartType">
+          </canvas>
+        </div>
+        
+        <!-- Show message if no data and no error -->
+        <div *ngIf="(!chartData || !chartData.datasets || chartData.datasets.length === 0) && !errorMessage" class="alert alert-warning">
+          No chart data available. Please try selecting a different stock symbol.
+        </div>
+      </div>
+
+      <!-- Debug info for candlestick -->
       <div class="mt-3">
-        <!-- Stock Symbol Selection -->
-        <div class="row mb-3">
-          <div class="col-md-6">
-            <label for="stockSymbol" class="form-label">Select Stock Symbol:</label>
-            <select id="stockSymbol" class="form-select" [(ngModel)]="selectedStockSymbol" (change)="onStockSymbolChange()">
-              <option value="AAPL">Apple (AAPL)</option>
-              <option value="MSFT">Microsoft (MSFT)</option>
-              <option value="GOOGL">Google (GOOGL)</option>
-              <option value="AMZN">Amazon (AMZN)</option>
-              <option value="TSLA">Tesla (TSLA)</option>
-              <option value="META">Meta (META)</option>
-              <option value="NVDA">NVIDIA (NVDA)</option>
-              <option value="NFLX">Netflix (NFLX)</option>
-              <option value="SPY">S&P 500 ETF (SPY)</option>
-              <option value="QQQ">NASDAQ ETF (QQQ)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Loading indicator for single stock -->
-        <div *ngIf="isLoading && activeTab === 'candlestick'" class="text-center">
-          <div class="spinner-border" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-          <p class="mt-2">Loading stock data for {{ selectedStockSymbol }}...</p>
-        </div>
-
-        <!-- Error message for single stock -->
-        <div *ngIf="errorMessage && activeTab === 'candlestick'" class="alert alert-danger" role="alert">
-          {{ errorMessage }}
-        </div>
-
-        <!-- Candlestick Chart display -->
-        <div *ngIf="activeTab === 'candlestick' && !isLoading && !errorMessage">
-          <h2>Candlestick Chart for {{ selectedStockSymbol }}</h2>
-          <div class="alert alert-info" role="alert">
-            <strong>Data Source:</strong> {{ dataSource }}
-          </div>
-          
-          <!-- Show chart if we have data -->
-          <div *ngIf="chartData && chartData.datasets && chartData.datasets.length > 0" class="chart-container" style="height: 500px;">
-            <canvas baseChart 
-                    [data]="chartData"
-                    [options]="chartOptions" 
-                    [type]="ngChartType">
-            </canvas>
-          </div>
-          
-          <!-- Show message if no data -->
-          <div *ngIf="!chartData || !chartData.datasets || chartData.datasets.length === 0" class="alert alert-warning">
-            No chart data available. Please try selecting a different stock symbol.
-          </div>
-        </div>
-
-        <!-- Debug info for candlestick -->
-        <div *ngIf="activeTab === 'candlestick'" class="mt-3">
-          <small class="text-muted">
-            Debug: datasets.length = {{ chartData?.datasets?.length || 0 }}, 
-            isLoading = {{ isLoading }}, 
-            errorMessage = {{ !!errorMessage }},
-            chartLabels.length = {{ chartLabels.length || 0 }}
-          </small>
-        </div>
-
-        <!-- Debug info for candlestick -->
-        <div *ngIf="activeTab === 'candlestick'" class="mt-3">
-          <small class="text-muted">
-            Debug: activeTab={{ activeTab }}, isLoading={{ isLoading }}, errorMessage={{ errorMessage || 'none' }}
-          </small>
-        </div>
+        <small class="text-muted">
+          Debug: activeTab={{ activeTab }}, isLoading={{ isLoading }}, 
+          datasets={{ chartData?.datasets?.length || 0 }}, 
+          errorMessage={{ errorMessage || 'none' }}
+        </small>
       </div>
     </div>
 

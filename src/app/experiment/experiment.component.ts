@@ -161,29 +161,29 @@ export class ExperimentComponent implements OnInit {
     this.chartType = tabType;
     this.errorMessage = ''; // Clear any previous errors
     
-    this.chartData = { labels: [], datasets: [] };
-    this.chartLabels = [];
+    console.log('Active tab after setting:', this.activeTab);
     
     if (tabType === 'candlestick') {
-      this.ngChartType = 'line'; // Candlestick is simulated with line chart
+      this.ngChartType = 'line';
       this.chartOptions = this.getCandlestickChartOptions();
-      this.chartData = { labels: [], datasets: [] }; // Reset chartData
+      this.chartData = { labels: [], datasets: [] };
+      this.chartLabels = [];
       console.log('Fetching stock data for candlestick:', this.selectedStockSymbol);
       this.fetchStockData(this.selectedStockSymbol);
     } else if (tabType === 'multiline') {
       this.ngChartType = 'line';
       this.chartOptions = this.getMultiLineChartOptions();
-      this.chartData = { labels: [], datasets: [] }; // Reset chartData
+      this.chartData = { labels: [], datasets: [] };
+      this.chartLabels = [];
       if (Object.keys(this.allStocksData).length === 0) {
         this.fetchAllStocksData();
       } else {
         this.prepareMultiLineChart();
-        this.cdr.detectChanges();
-        if (this.chart) {
-          this.chart.update();
-        }
       }
     }
+    
+    // Force change detection
+    this.cdr.detectChanges();
   }
 
   onStockSymbolChange() {
@@ -294,11 +294,15 @@ export class ExperimentComponent implements OnInit {
         (this as any).stockInfo = stockInfo;
         this.isLoading = false;
         
-        // Force change detection immediately and then update chart
+        // Force change detection and update chart
         this.cdr.detectChanges();
-        if (this.chart) {
-          this.chart.update();
-        }
+        
+        // Use setTimeout to ensure DOM is updated before chart update
+        setTimeout(() => {
+          if (this.chart) {
+            this.chart.update();
+          }
+        }, 50);
       },
       error: (error) => {
         console.error('Error fetching stock data:', error);
