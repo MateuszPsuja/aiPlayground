@@ -1,0 +1,31 @@
+<svg width="1024" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 512">
+  <defs>
+    <filter id="cloud-filter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.01 0.03" numOctaves="3" result="turbulence"/>
+      <feDisplacementMap in2="turbulence" in="SourceGraphic" scale="50" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+    <radialGradient id="cloudGradient" cx="50%" cy="50%" r="70%" fx="50%" fy="50%">
+      <stop offset="0%" style="stop-color:white; stop-opacity:0.8" />
+      <stop offset="60%" style="stop-color:white; stop-opacity:0.6" />
+      <stop offset="100%" style="stop-color:white; stop-opacity:0.2" />
+    </radialGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="transparent"/>
+  <!-- Simplified cloud-like patterns -->
+  <ellipse cx="200" cy="150" rx="150" ry="60" fill="url(#cloudGradient)" opacity="0.7" />
+  <ellipse cx="500" cy="100" rx="200" ry="80" fill="url(#cloudGradient)" opacity="0.6"/>
+  <ellipse cx="800" cy="180" rx="180" ry="70" fill="url(#cloudGradient)" opacity="0.75" />
+  <ellipse cx="150" cy="350" rx="160" ry="65" fill="url(#cloudGradient)" opacity="0.65" />
+  <ellipse cx="600" cy="400" rx="220" ry="90" fill="url(#cloudGradient)" opacity="0.7" />
+  <ellipse cx="900" cy="350" rx="120" ry="50" fill="url(#cloudGradient)" opacity="0.55" />
+  <!-- Apply filter for a more dispersed look - can be performance intensive -->
+  <!-- <g filter="url(#cloud-filter)">
+    <ellipse cx="300" cy="250" rx="250" ry="100" fill="white" opacity="0.3"/>
+    <ellipse cx="700" cy="300" rx="300" ry="120" fill="white" opacity="0.25"/>
+  </g> -->
+  <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="lightgray" font-size="20px" font-family="Arial">
+    Placeholder Cloud SVG - Replace with detailed cloud map (e.g., PNG)
+  </text>
+</svg>
+

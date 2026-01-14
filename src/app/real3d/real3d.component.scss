@@ -1,0 +1,71 @@
+h2 {
+  color: #4a00e0;
+}
+
+p {
+  font-size: 1.2em;
+}
+
+/* ensure the three container fills the viewport */
+#three-container {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#three-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#real3d-root {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+}
+
+#debug-sidebar {
+  width: 340px;
+  background: #0b0b0b;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+#video-wrapper {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  background: #222;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#video-wrapper {
+  position: relative;
+}
+
+#video-wrapper video {
+  width: 100%;
+  height: auto;
+  transform: scaleX(-1); /* mirror for natural webcam view */
+  display: block;
+}
+
+#debug-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}

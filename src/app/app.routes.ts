@@ -5,6 +5,7 @@ import { FractalsComponent } from './fractals/fractals.component';
 import { CalculatorComponent } from './calculator/component/calculator/calculator.component';
 import { ReportCalcComponent } from './report-calc/report-calc.component';
 import { ExperimentComponent } from './experiment/experiment.component';
+import { Real3DComponent } from './real3d/real3d.component';
 
 export const routes: Routes = [
     { path: 'home', component: HomeComponent },
@@ -14,5 +15,6 @@ export const routes: Routes = [
     { path: '', redirectTo: '/home', pathMatch: 'full' },
     { path: 'calculator', component: CalculatorComponent },
     { path: 'reportCalc', component: ReportCalcComponent },
-    { path: 'experiment', component: ExperimentComponent }
+    { path: 'experiment', component: ExperimentComponent },
+    { path: 'real3d', component: Real3DComponent }
 ];
