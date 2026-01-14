@@ -14,8 +14,7 @@ export class Real3DComponent implements OnInit, OnDestroy {
   private camera!: THREE.PerspectiveCamera;
   private scene!: THREE.Scene;
   private renderer!: THREE.WebGLRenderer;
-  private cube!: THREE.Mesh;
-  private innerGroup!: THREE.Group;
+  private headGroup!: THREE.Group;
   private animationId: number | null = null;
   private container: HTMLElement | null = null;
   private statusEl: HTMLDivElement | null = null;
@@ -57,7 +56,7 @@ export class Real3DComponent implements OnInit, OnDestroy {
   initThreeJS() {
     // Camera setup (place camera inside the cube for interior view)
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.01, 1000);
-    this.camera.position.set(0, 0, 0.12);
+    this.camera.position.set(0, 0, 2.6);
 
     // Scene setup
     this.scene = new THREE.Scene();
@@ -69,78 +68,53 @@ export class Real3DComponent implements OnInit, OnDestroy {
     this.scene.add(light);
     this.scene.add(new THREE.AmbientLight(0x404040, 0.7));
 
-    // Outer cube (render inside faces so camera can be placed inside the box)
-    const geometry = new THREE.BoxGeometry(2, 2, 2);
-    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, wireframe: true, opacity: 0.95, transparent: true, side: THREE.BackSide, emissive: 0xffffff, emissiveIntensity: 0.15 });
-    this.cube = new THREE.Mesh(geometry, material);
+    this.headGroup = new THREE.Group();
+    this.headGroup.position.set(0, 0, 0);
 
-    // Inner group containing boxes that spell "TEST"; we'll place it forward inside the cube
-    this.innerGroup = new THREE.Group();
+    const wireMat = new THREE.LineBasicMaterial({ color: 0x6ff6ff, transparent: true, opacity: 0.8 });
+    const fillMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
 
-    // Helper: create a block (small wireframe box)
-    const blockGeom = new THREE.BoxGeometry(0.18, 0.18, 0.06);
-    const blockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, wireframe: true, emissive: 0xffffff, emissiveIntensity: 0.08 });
+    // 1. Skull (Icosahedron for a techy look)
+    const skullGeom = new THREE.IcosahedronGeometry(0.81, 2);
+    const skullWire = new THREE.LineSegments(new THREE.WireframeGeometry(skullGeom), wireMat);
+    skullWire.position.y = 0.25;
+    this.headGroup.add(skullWire);
+    
+    // Inner skull blocker (to hide back lines)
+    const skullMesh = new THREE.Mesh(skullGeom, fillMat);
+    skullMesh.position.y = 0.25;
+    skullMesh.scale.multiplyScalar(0.98); // slight inset
+    this.headGroup.add(skullMesh);
 
-    // 5x5 pixel font patterns for letters
-    const patterns: Record<string, number[][]> = {
-      T: [
-        [1,1,1,1,1],
-        [0,0,1,0,0],
-        [0,0,1,0,0],
-        [0,0,1,0,0],
-        [0,0,1,0,0]
-      ],
-      E: [
-        [1,1,1,1,1],
-        [1,0,0,0,0],
-        [1,1,1,1,0],
-        [1,0,0,0,0],
-        [1,1,1,1,1]
-      ],
-      S: [
-        [0,1,1,1,1],
-        [1,0,0,0,0],
-        [0,1,1,1,0],
-        [0,0,0,0,1],
-        [1,1,1,1,0]
-      ]
-    };
+    // 2. Jaw (Tapered Cylinder)
+    // radiusTop, radiusBottom, height, radialSegments
+    const jawGeom = new THREE.CylinderGeometry(0.69, 0.31, 0.81, 12, 4);
+    // Rotate to have a point facing forward or flat side? 6 segments -> flat sides.
+    const jawWire = new THREE.LineSegments(new THREE.WireframeGeometry(jawGeom), wireMat);
+    jawWire.position.y = -0.56;
+    this.headGroup.add(jawWire);
 
-    // Create a letter group from pattern with horizontal offset
-    const makeLetter = (ch: string, offsetX: number) => {
-      const pat = patterns[ch];
-      const g = new THREE.Group();
-      if (!pat) return g;
-      const rows = pat.length;
-      const cols = pat[0].length;
-      const startX = -((cols - 1) * 0.2) / 2;
-      const startY = ((rows - 1) * 0.2) / 2;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (pat[r][c]) {
-            const b = new THREE.Mesh(blockGeom, blockMat);
-            b.position.set(startX + c * 0.2 + offsetX, startY - r * 0.2, 0);
-            g.add(b);
-          }
-        }
-      }
-      return g;
-    };
+    // Inner jaw blocker
+    const jawMesh = new THREE.Mesh(jawGeom, fillMat);
+    jawMesh.position.y = -0.56;
+    jawMesh.scale.multiplyScalar(0.98);
+    this.headGroup.add(jawMesh);
 
-    // Build "T E S T" with spacing
-    const spacing = 1.05; // approximate spacing between letters
-    const letters = ['T','E','S','T'];
-    letters.forEach((ch, i) => {
-      const lg = makeLetter(ch, (i - (letters.length-1)/2) * spacing);
-      this.innerGroup.add(lg);
-    });
+    // 3. Eyes (Glowing strips)
+    const eyeGeom = new THREE.PlaneGeometry(0.23, 0.08);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, side: THREE.DoubleSide });
+    
+    const leftEye = new THREE.Mesh(eyeGeom, eyeMat);
+    leftEye.position.set(-0.28, 0.19, 0.73);
+    leftEye.rotation.y = 0.25;
+    this.headGroup.add(leftEye);
 
-    // put the inner group slightly forward inside the cube so camera (near front) sees it
-    this.innerGroup.position.set(0, 0, 0.6);
+    const rightEye = new THREE.Mesh(eyeGeom, eyeMat);
+    rightEye.position.set(0.28, 0.19, 0.73);
+    rightEye.rotation.y = -0.25;
+    this.headGroup.add(rightEye);
 
-    // make the inner group a child of the cube so rotations are relative
-    this.cube.add(this.innerGroup);
-    this.scene.add(this.cube);
+    this.scene.add(this.headGroup);
 
     // Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -214,38 +188,41 @@ export class Real3DComponent implements OnInit, OnDestroy {
 
     // Face detection (landmarks) - map eye/nose relative offsets into rotations/parallax
     try {
+      const video = this.faceTrackingService.getVideoElement();
       const detection = await this.faceTrackingService.detectFace() as FaceDetectionWithLandmarksAndExpressions | null;
       if (detection) {
-        // compute normalized dx/dy in [-1,1] using landmarks if available, otherwise use detection box center
-        let nx = 0, ny = 0; // normalized offsets
+        const videoW = video.videoWidth || video.width || 1;
+        const videoH = video.videoHeight || video.height || 1;
+        const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 
-        if (detection.landmarks) {
-          const leftEyePts = (detection.landmarks as any).getLeftEye?.() || (detection as any).leftEye || [];
-          const rightEyePts = (detection.landmarks as any).getRightEye?.() || (detection as any).rightEye || [];
-          const nosePts = (detection.landmarks as any).getNose?.() || (detection as any).nose || [];
+        const detectionAny = detection as any;
+        let nx = 0;
+        let ny = 0;
+
+        if (detectionAny.detection?.box) {
+          const box = detectionAny.detection.box;
+          const centerX = box.x + box.width / 2;
+          const centerY = box.y + box.height / 2;
+          nx = clamp(((centerX / videoW) - 0.5) * 2);
+          ny = clamp(((centerY / videoH) - 0.5) * 2);
+        }
+
+        if (detectionAny.landmarks) {
+          const leftEyePts = detectionAny.landmarks.getLeftEye?.() || detectionAny.leftEye || [];
+          const rightEyePts = detectionAny.landmarks.getRightEye?.() || detectionAny.rightEye || [];
+          const nosePts = detectionAny.landmarks.getNose?.() || detectionAny.nose || [];
 
           if (leftEyePts.length && rightEyePts.length && nosePts.length) {
             const left = this.avgPoint(leftEyePts);
             const right = this.avgPoint(rightEyePts);
             const nose = Array.isArray(nosePts) && nosePts.length ? nosePts[0] : { x: 0, y: 0 };
             const eyeMid = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 };
-            // normalize relative to video size if available (face-api coords are in pixels)
-            const vw = (this.faceTrackingService as any).video?.videoWidth || ((this.faceTrackingService as any).video?.width || 1);
-            const vh = (this.faceTrackingService as any).video?.videoHeight || ((this.faceTrackingService as any).video?.height || 1);
-            nx = ((eyeMid.x - nose.x) / vw) || 0;
-            ny = ((eyeMid.y - nose.y) / vh) || 0;
+            const landmarkX = ((eyeMid.x - nose.x) / videoW) || 0;
+            const landmarkY = ((eyeMid.y - nose.y) / videoH) || 0;
+            const blend = detectionAny.detection?.box ? 0.5 : 0;
+            nx = clamp(blend ? nx * blend + landmarkX * (1 - blend) : landmarkX);
+            ny = clamp(blend ? ny * blend + landmarkY * (1 - blend) : landmarkY);
           }
-        }
-
-        // fallback to detection box center if normalized values are zero
-        if (nx === 0 && ny === 0 && (detection as any).detection && (detection as any).detection.box) {
-          const box = (detection as any).detection.box;
-          const vw = (this.faceTrackingService as any).video?.videoWidth || ((this.faceTrackingService as any).video?.width || 1);
-          const vh = (this.faceTrackingService as any).video?.videoHeight || ((this.faceTrackingService as any).video?.height || 1);
-          const cx = box.x + box.width / 2;
-          const cy = box.y + box.height / 2;
-          nx = ((cx - vw / 2) / (vw / 2)) || 0;
-          ny = ((cy - vh / 2) / (vh / 2)) || 0;
         }
 
         // update status overlay
@@ -253,7 +230,6 @@ export class Real3DComponent implements OnInit, OnDestroy {
 
         // draw debug overlays on canvas (box + landmarks)
         if (this.debugCanvas && this.debugCtx) {
-          const video = this.faceTrackingService.getVideoElement();
           const intrinsicW = video.videoWidth || 320;
           const intrinsicH = video.videoHeight || 240;
           const displayW = video.clientWidth || intrinsicW;
@@ -275,13 +251,13 @@ export class Real3DComponent implements OnInit, OnDestroy {
           ctx.strokeStyle = 'white';
           ctx.fillStyle = 'white';
 
-          if ((detection as any).detection && (detection as any).detection.box) {
-            const box = (detection as any).detection.box;
+          if (detectionAny.detection && detectionAny.detection.box) {
+            const box = detectionAny.detection.box;
             ctx.strokeRect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
           }
 
-          if ((detection as any).landmarks && (detection as any).landmarks.positions) {
-            const pts = (detection as any).landmarks.positions as Array<any>;
+          if (detectionAny.landmarks && detectionAny.landmarks.positions) {
+            const pts = detectionAny.landmarks.positions as Array<any>;
             for (let i = 0; i < pts.length; i++) {
               const p = pts[i];
               ctx.beginPath();
@@ -294,42 +270,25 @@ export class Real3DComponent implements OnInit, OnDestroy {
         }
 
         // tune sensitivity to be visually noticeable
-        const sensitivity = 0.8; // rotation multiplier (radians)
-        const parallax = 0.35; // inner objects parallax
+        const sensitivity = 1.5; // rotation multiplier (radians)
+        const parallax = 0.2; // subtle positional offset
 
         const lerp = (a:number,b:number,t:number) => a + (b - a) * t;
-        const targetRotX = -ny * sensitivity; // invert Y so looking up tilts down
+        // Restricted to side movement only (yaw and x-position)
         const targetRotY = nx * sensitivity;
 
-        this.cube.rotation.x = lerp(this.cube.rotation.x, targetRotX, 0.2);
-        this.cube.rotation.y = lerp(this.cube.rotation.y, targetRotY, 0.2);
-
-        this.innerGroup.position.x = lerp(this.innerGroup.position.x, -nx * parallax, 0.18);
-        this.innerGroup.position.y = lerp(this.innerGroup.position.y, -ny * parallax, 0.18);
-
-        this.camera.position.x = lerp(this.camera.position.x, -nx * parallax * 0.6, 0.08);
-        this.camera.position.y = lerp(this.camera.position.y, ny * parallax * 0.6, 0.08);
-
-        // rotate inner objects a bit for liveliness when face tracked
-        this.innerGroup.children.forEach((child, i) => {
-          child.rotation.x += 0.01 * (i + 1);
-          child.rotation.y += 0.012 * (i + 1);
-        });
+        this.headGroup.rotation.y = lerp(this.headGroup.rotation.y, targetRotY, 0.2);
+        this.headGroup.position.x = lerp(this.headGroup.position.x, -nx * parallax, 0.18);
+        this.camera.position.x = lerp(this.camera.position.x, -nx * parallax * 0.5, 0.08);
       } else {
         if (this.statusEl) this.statusEl.innerText = 'no face';
-        // when no detection, slowly return to neutral
-        this.cube.rotation.x *= 0.95;
-        this.cube.rotation.y *= 0.95;
-        this.innerGroup.position.x *= 0.9;
-        this.innerGroup.position.y *= 0.9;
-        this.camera.position.x *= 0.9;
-        this.camera.position.y *= 0.9;
+        // When no detection, maintain last known position/rotation (freeze)
       }
     } catch (e) {
       if (this.statusEl) this.statusEl.innerText = 'error';
     }
 
-    // No autonomous cube z-rotation; cube rotates only from face tracking input
+    // No autonomous z-rotation; the wireframe head only pivots when face tracking reports movement
 
     this.renderer.render(this.scene, this.camera);
   }
