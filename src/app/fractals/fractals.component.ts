@@ -15,7 +15,6 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   private ctx!: CanvasRenderingContext2D;
   private worker!: Worker;
   private isCalculating = false;
-  private lastRenderTime = 0;
 
   // Fractal settings
   public maxIterations: number = 150;
@@ -34,8 +33,10 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   private isDragging = false;
   private lastMouseX = 0;
   private lastMouseY = 0;
-  private animationId: number = 0;
   private time: number = 0;
+  private lastFrameTime: number = 0;
+  private currentZoomScale: number = 1;
+  private tempCanvas = document.createElement('canvas');
 
   constructor(private ngZone: NgZone) {}
 
@@ -61,9 +62,8 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
             this.updateCanvas(data.imageData, data.width, data.height);
             this.isCalculating = false;
 
-            // Continue animation if enabled
             if (this.animate) {
-              requestAnimationFrame(() => this.animateAndRender());
+              requestAnimationFrame(() => this.triggerNextFrame());
             }
           };
         } else {
@@ -71,6 +71,7 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
         }
 
         // Initial render
+        this.lastFrameTime = performance.now();
         this.updateFractal();
       });
     }
@@ -105,63 +106,78 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   }
 
   updateCanvas(imageData: Uint8ClampedArray, width: number, height: number) {
-    // Create ImageData object with the exact dimensions from the worker
-    const imgData = new ImageData(imageData, width, height);
-    const dpr = window.devicePixelRatio || 1;
-    this.ctx.putImageData(imgData, 0, 0);
-    console.log(`imageData width: ${width * dpr}, height: ${height * dpr}`);
+    const imgData = new ImageData(imageData as any, width, height);
+    this.tempCanvas.width = width;
+    this.tempCanvas.height = height;
+    const tempCtx = this.tempCanvas.getContext('2d');
+    if (tempCtx) {
+      tempCtx.putImageData(imgData, 0, 0);
+      this.ctx.imageSmoothingEnabled = true;
+      this.ctx.drawImage(
+        this.tempCanvas,
+        0, 0, width, height,
+        0, 0, this.canvasRef.nativeElement.width, this.canvasRef.nativeElement.height
+      );
+    }
   }
 
   updateFractal() {
-    // Allow new updates when animating, even if a previous calculation is still in progress.
-    if (this.isCalculating && !this.animate) return;
+    if (this.isCalculating) return;
     this.isCalculating = true;
     const canvas = this.canvasRef.nativeElement;
     const dpr = window.devicePixelRatio || 1;
 
+    // Use a lower resolution during animation to maintain high FPS
+    const scale = this.animate ? 0.5 : 1;
+    const targetWidth = Math.floor(canvas.width * scale);
+    const targetHeight = Math.floor(canvas.height * scale);
+
     this.worker.postMessage({
-      width: canvas.width,
-      height: canvas.height,
+      width: targetWidth,
+      height: targetHeight,
       maxIterations: this.maxIterations,
-      zoom: this.zoom * dpr,
+      zoom: this.zoom * dpr * this.currentZoomScale,
       offsetX: this.offsetX,
       offsetY: this.offsetY,
       fractalType: this.fractalType,
       juliaReal: this.juliaParams.real,
       juliaImag: this.juliaParams.imag,
       colorScheme: this.colorScheme,
-      colorOffset: this.time * 50
+      colorOffset: (this.time * 1440) % 360
     });
   }
 
-  animateAndRender() {
+  private triggerNextFrame() {
     if (!this.animate) return;
 
     const now = performance.now();
-    // Limit to 30fps
-    if (now - this.lastRenderTime < 33) {
-      this.animationId = requestAnimationFrame(() => this.animateAndRender());
-      return;
-    }
+    const dt = (now - this.lastFrameTime) / 1000;
+    this.lastFrameTime = now;
 
-    this.lastRenderTime = now;
-
-    this.time += 0.02;
+    // time represents elapsed seconds since animation started
+    this.time += dt;
 
     // For Julia sets, animate the Julia parameters
-    if (this.fractalType === 'julia' && this.animate) {
+    if (this.fractalType === 'julia') {
       this.juliaParams.real = -0.7 + 0.1 * Math.sin(this.time / 2);
       this.juliaParams.imag = 0.27015 + 0.05 * Math.cos(this.time / 3);
+    } else {
+      // For Mandelbrot/Burning Ship, add a subtle zoom effect to make it "animate"
+      // This creates a visual movement so the user sees something is happening.
+      this.currentZoomScale = 1 + 0.05 * Math.sin(this.time);
     }
 
     this.updateFractal();
   }
 
-  // Add toggleAnimation method
   toggleAnimation() {
     this.animate = !this.animate;
     if (this.animate) {
-      this.animateAndRender();
+      this.lastFrameTime = performance.now();
+      this.currentZoomScale = 1; // Reset scale when starting animation
+      this.updateFractal();
+    } else {
+      this.currentZoomScale = 1; // Reset scale when stopping animation
     }
   }
 
@@ -179,8 +195,8 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     const dx = e.clientX - this.lastMouseX;
     const dy = e.clientY - this.lastMouseY;
 
-    this.offsetX -= dx / this.zoom;
-    this.offsetY -= dy / this.zoom;
+    this.offsetX -= dx / (this.zoom * this.currentZoomScale);
+    this.offsetY -= dy / (this.zoom * this.currentZoomScale);
 
     this.lastMouseX = e.clientX;
     this.lastMouseY = e.clientY;
@@ -203,8 +219,8 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     const mouseY = e.clientY - rect.top;
 
     // Convert to fractal coordinates
-    const fractalX = (mouseX - rect.width / 2) / this.zoom + this.offsetX;
-    const fractalY = (mouseY - rect.height / 2) / this.zoom + this.offsetY;
+    const fractalX = (mouseX - rect.width / 2) / (this.zoom * this.currentZoomScale) + this.offsetX;
+    const fractalY = (mouseY - rect.height / 2) / (this.zoom * this.currentZoomScale) + this.offsetY;
 
     // Zoom in or out
     if (e.deltaY < 0) {
@@ -214,8 +230,8 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     }
 
     // Adjust offset to keep the point under the mouse fixed
-    this.offsetX = fractalX - (mouseX - rect.width / 2) / this.zoom;
-    this.offsetY = fractalY - (mouseY - rect.height / 2) / this.zoom;
+    this.offsetX = fractalX - (mouseX - rect.width / 2) / (this.zoom * this.currentZoomScale);
+    this.offsetY = fractalY - (mouseY - rect.height / 2) / (this.zoom * this.currentZoomScale);
 
     this.updateFractal();
     e.preventDefault();
@@ -237,7 +253,6 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    cancelAnimationFrame(this.animationId);
     if (this.worker) {
       this.worker.terminate();
     }

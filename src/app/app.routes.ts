@@ -6,12 +6,14 @@ import { CalculatorComponent } from './calculator/component/calculator/calculato
 import { ReportCalcComponent } from './report-calc/report-calc.component';
 import { ExperimentComponent } from './experiment/experiment.component';
 import { Real3DComponent } from './real3d/real3d.component';
+import { AIChatComponent } from './ai-chat/ai-chat.component';
 
 export const routes: Routes = [
     { path: 'home', component: HomeComponent },
     { path: 'earth', loadComponent: () => import('./earth/earth.component').then(m => m.EarthComponent) },
     { path: 'three-d-experiment', component: ThreeDExperimentComponent },
     { path: 'fractals', component: FractalsComponent },
+    { path: 'ai-chat', component: AIChatComponent },
     { path: '', redirectTo: '/home', pathMatch: 'full' },
     { path: 'calculator', component: CalculatorComponent },
     { path: 'reportCalc', component: ReportCalcComponent },

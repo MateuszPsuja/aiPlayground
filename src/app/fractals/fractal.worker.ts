@@ -20,29 +20,7 @@ self.onmessage = (event) => {
   self.postMessage({ imageData, width, height });
 };
 
-class Complex {
-  re: number;
-  im: number;
-
-  constructor(real: number, imag: number) {
-    this.re = real;
-    this.im = imag;
-  }
-
-  mul(other: Complex): Complex {
-    return new Complex(this.re * other.re - this.im * other.im, this.re * other.im + this.im * other.re);
-  }
-
-  abs(): number {
-    return Math.sqrt(this.re * this.re + this.im * this.im);
-  }
-
-  add(other: Complex): Complex {
-    return new Complex(this.re + other.re, this.im + other.im);
-  }
-}
-
-// Add helper functions for color conversion
+// Helper functions for color conversion
 function hslToRgb(h: number, s: number, l: number): {r: number, g: number, b: number} {
   h = h % 360;
   const c = (1 - Math.abs(2 * l - 1)) * s;
@@ -71,13 +49,11 @@ function getColor(iteration: number, maxIterations: number, colorScheme: string,
       return { r: grey, g: grey, b: grey };
     }
     case 'fire': {
-      // fire: transition from black to red to yellow
-      const t = iteration / maxIterations;
+      const t = (iteration / maxIterations + colorOffset / 360) % 1;
       return { r: Math.floor(255 * t), g: Math.floor(150 * t * t), b: 0 };
     }
     case 'electric': {
-      // electric: a blue-magenta spectrum
-      const t = iteration / maxIterations;
+      const t = (iteration / maxIterations + colorOffset / 360) % 1;
       return { r: Math.floor(150 * t), g: 0, b: Math.floor(255 * t) };
     }
     default:
@@ -86,24 +62,29 @@ function getColor(iteration: number, maxIterations: number, colorScheme: string,
   }
 }
 
-// Updated Mandelbrot generation using the new getColor function
 function generateMandelbrot(width: number, height: number, maxIterations: number, zoom: number, offsetX: number, offsetY: number, colorScheme: string, colorOffset: number): Uint8ClampedArray {
   const imageData = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++) {
+    const imagC = (y - height / 2) / zoom + offsetY;
     for (let x = 0; x < width; x++) {
-      // Map pixel to complex plane (centered)
-      const real = (x - width / 2) / zoom + offsetX;
-      const imag = (y - height / 2) / zoom + offsetY;
-      const c = new Complex(real, imag);
-      let z = new Complex(0, 0);
+      const realC = (x - width / 2) / zoom + offsetX;
+      
+      let zRe = 0;
+      let zIm = 0;
       let iter = 0;
+
       while(iter < maxIterations) {
-        z = z.mul(z).add(c);
-        if(z.abs() > 2) break;
+        const nextRe = zRe * zRe - zIm * zIm + realC;
+        const nextIm = 2 * zRe * zIm + imagC;
+        zRe = nextRe;
+        zIm = nextIm;
+
+        if(zRe * zRe + zIm * zIm > 4) break;
         iter++;
       }
+
       const {r, g, b} = getColor(iter, maxIterations, colorScheme, colorOffset);
-      const idx = y * width * 4 + x * 4;
+      const idx = (y * width + x) * 4;
       imageData[idx] = r;
       imageData[idx + 1] = g;
       imageData[idx + 2] = b;
@@ -113,24 +94,29 @@ function generateMandelbrot(width: number, height: number, maxIterations: number
   return imageData;
 }
 
-// Updated Julia set generation with colorization
 function generateJuliaSet(width: number, height: number, maxIterations: number, zoom: number, offsetX: number, offsetY: number, juliaReal: number, juliaImag: number, colorScheme: string, colorOffset: number): Uint8ClampedArray {
   const imageData = new Uint8ClampedArray(width * height * 4);
-  const c = new Complex(juliaReal, juliaImag);
   for (let y = 0; y < height; y++) {
+    const imagC = (y - height / 2) / zoom + offsetY;
     for (let x = 0; x < width; x++) {
-      // Map pixel to complex plane (centered)
-      const real = (x - width / 2) / zoom + offsetX;
-      const imag = (y - height / 2) / zoom + offsetY;
-      let z = new Complex(real, imag);
+      const realC = (x - width / 2) / zoom + offsetX;
+      
+      let zRe = realC;
+      let zIm = imagC;
       let iter = 0;
+
       while(iter < maxIterations) {
-        z = z.mul(z).add(c);
-        if(z.abs() > 2) break;
+        const nextRe = zRe * zRe - zIm * zIm + juliaReal;
+        const nextIm = 2 * zRe * zIm + juliaImag;
+        zRe = nextRe;
+        zIm = nextIm;
+
+        if(zRe * zRe + zIm * zIm > 4) break;
         iter++;
       }
+
       const {r, g, b} = getColor(iter, maxIterations, colorScheme, colorOffset);
-      const idx = y * width * 4 + x * 4;
+      const idx = (y * width + x) * 4;
       imageData[idx] = r;
       imageData[idx + 1] = g;
       imageData[idx + 2] = b;
@@ -140,26 +126,31 @@ function generateJuliaSet(width: number, height: number, maxIterations: number, 
   return imageData;
 }
 
-// Updated Burning Ship generation with proper fractal formula and colorization
 function generateBurningShip(width: number, height: number, maxIterations: number, zoom: number, offsetX: number, offsetY: number, colorScheme: string, colorOffset: number): Uint8ClampedArray {
   const imageData = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++) {
+    const imagC = (y - height / 2) / zoom + offsetY;
     for (let x = 0; x < width; x++) {
-      // Map pixel to complex plane (centered)
-      const real = (x - width / 2) / zoom + offsetX;
-      const imag = (y - height / 2) / zoom + offsetY;
-      const c = new Complex(real, imag);
-      let z = new Complex(0, 0);
+      const realC = (x - width / 2) / zoom + offsetX;
+
+      let zRe = 0;
+      let zIm = 0;
       let iter = 0;
+
       while(iter < maxIterations) {
-        // Apply the burning ship formula: use absolute values for real and imaginary
-        z = new Complex(Math.abs(z.re), Math.abs(z.im));
-        z = z.mul(z).add(c);
-        if(z.abs() > 2) break;
+        const absRe = Math.abs(zRe);
+        const absIm = Math.abs(zIm);
+        const nextRe = absRe * absRe - absIm * absIm + realC;
+        const nextIm = 2 * absRe * absIm + imagC;
+        zRe = nextRe;
+        zIm = nextIm;
+
+        if(zRe * zRe + zIm * zIm > 4) break;
         iter++;
       }
+
       const {r, g, b} = getColor(iter, maxIterations, colorScheme, colorOffset);
-      const idx = y * width * 4 + x * 4;
+      const idx = (y * width + x) * 4;
       imageData[idx] = r;
       imageData[idx + 1] = g;
       imageData[idx + 2] = b;
@@ -167,8 +158,4 @@ function generateBurningShip(width: number, height: number, maxIterations: numbe
     }
   }
   return imageData;
-}
-
-function complex(real: number, imag: number): Complex {
-  return new Complex(real, imag);
 }
