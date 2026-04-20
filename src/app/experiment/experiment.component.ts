@@ -28,6 +28,17 @@ export class ExperimentComponent implements OnInit {
   isLoading: boolean = false;
   errorMessage: string = '';
   dataSource: string = '';
+  isLiveDataSource: boolean = false; // Track if data is from live API
+  
+  // Time range selector
+  timeRange: string = '3mo';
+  timeRangeOptions: { label: string; value: string }[] = [
+    { label: '1M', value: '1mo' },
+    { label: '3M', value: '3mo' },
+    { label: '6M', value: '6mo' },
+    { label: '1Y', value: '1y' },
+    { label: 'ALL', value: 'max' }
+  ];
   
   // Multi-stock data
   allStocksData: { [symbol: string]: any } = {};
@@ -148,11 +159,30 @@ export class ExperimentComponent implements OnInit {
     Chart.register(...registerables);
   }
 
+  private getDaysFromRange(range: string): number {
+    switch (range) {
+      case '1mo': return 30;
+      case '3mo': return 90;
+      case '6mo': return 180;
+      case '1y': return 365;
+      case 'max': return 9999;
+      default: return 90;
+    }
+  }
+
   ngOnInit() {
     this.ngChartType = 'line'; // Explicitly set for multi-line default
     this.chartOptions = this.getMultiLineChartOptions();
     this.chartData = { labels: [], datasets: [] }; // Ensure chartData is initialized
     this.fetchAllStocksData();
+  }
+
+  onTimeRangeChange() {
+    if (this.activeTab === 'candlestick') {
+      this.fetchStockData(this.selectedStockSymbol, this.timeRange);
+    } else if (this.activeTab === 'multiline') {
+      this.fetchAllStocksData(this.timeRange);
+    }
   }
 
   setActiveTab(tabType: string) {
@@ -169,14 +199,14 @@ export class ExperimentComponent implements OnInit {
       this.chartData = { labels: [], datasets: [] };
       this.chartLabels = [];
       console.log('Fetching stock data for candlestick:', this.selectedStockSymbol);
-      this.fetchStockData(this.selectedStockSymbol);
+      this.fetchStockData(this.selectedStockSymbol, this.timeRange);
     } else if (tabType === 'multiline') {
       this.ngChartType = 'line';
       this.chartOptions = this.getMultiLineChartOptions();
       this.chartData = { labels: [], datasets: [] };
       this.chartLabels = [];
       if (Object.keys(this.allStocksData).length === 0) {
-        this.fetchAllStocksData();
+        this.fetchAllStocksData(this.timeRange);
       } else {
         this.prepareMultiLineChart();
       }
@@ -188,40 +218,34 @@ export class ExperimentComponent implements OnInit {
 
   onStockSymbolChange() {
     if (this.activeTab === 'candlestick') {
-      this.fetchStockData(this.selectedStockSymbol);
+      this.fetchStockData(this.selectedStockSymbol, this.timeRange);
     }
   }
 
-  fetchStockData(symbol: string) {
+  fetchStockData(symbol: string, range: string = this.timeRange) {
     this.isLoading = true;
     this.errorMessage = '';
     this.stocksData = null;
     this.chartData = { labels: [], datasets: [] }; // Reset chart data
     
-    this.stocksService.getStocksData(symbol).subscribe({
+    this.stocksService.getStocksData(symbol, range).subscribe({
       next: (data) => {
         console.log('API Response:', data); // Debug log
+        
+        // Handle null response (all API sources failed)
+        if (!data) {
+          console.error('No data received from API (null response)');
+          this.errorMessage = 'Unable to fetch stock data. Please check your connection and try again.';
+          this.isLoading = false;
+          return;
+        }
         
         const stockData = data['Time Series (Daily)'];
         
         // Check if stockData exists and is not null/undefined
         if (!stockData || typeof stockData !== 'object') {
           console.error('No stock data found in response:', data);
-          // Check for API error messages
-          if (data['Error Message']) {
-            this.errorMessage = `API Error: ${data['Error Message']}`;
-          } else if (data['Note']) {
-            this.errorMessage = `API Note: ${data['Note']} - You may have exceeded the API rate limit.`;
-          } else if (data['Information']) {
-            // Handle API key issues
-            if (data['Information'].includes('YOUR_API_KEY')) {
-              this.errorMessage = 'API Configuration Error: Please replace YOUR_API_KEY with a valid Alpha Vantage API key in the stocks service.';
-            } else {
-              this.errorMessage = `API Information: ${data['Information']}`;
-            }
-          } else {
-            this.errorMessage = 'No stock data available for this symbol.';
-          }
+          this.errorMessage = 'No stock data available for this symbol.';
           this.isLoading = false;
           return;
         }
@@ -230,9 +254,14 @@ export class ExperimentComponent implements OnInit {
         
         // Extract data source information
         this.dataSource = data['Meta Data'] && data['Meta Data']['1. Information'] || 'Demo Data - Stock Simulator';
+        
+        // Check if data is live (contains "Live Data" in the info string)
+        this.isLiveDataSource = this.dataSource.includes('Live Data');
 
         // Prepare data for candlestick-like visualization
-        const dates = Object.keys(stockData).slice(0, 30).reverse(); // Show last 30 days
+        // Sort dates lexicographically (ISO format sorts correctly), take the last N (newest)
+        const allDatesSorted = Object.keys(stockData).sort();
+        const dates = allDatesSorted.slice(-this.getDaysFromRange(range));
         this.chartLabels = dates.map(date => new Date(date).toLocaleDateString());
 
         const stockInfo = dates.map(date => ({
@@ -325,31 +354,53 @@ export class ExperimentComponent implements OnInit {
     });
   }
 
-  fetchAllStocksData() {
+  fetchAllStocksData(range: string = this.timeRange) {
     this.isLoading = true;
     this.errorMessage = '';
     this.allStocksData = {};
     this.chartData = { labels: [], datasets: [] }; // Reset chartData
+    this.isLiveDataSource = false;
     
     let completedRequests = 0;
+    let successCount = 0;
     const totalSymbols = this.stockSymbols.length;
     
     this.stockSymbols.forEach(symbol => {
-      this.stocksService.getStocksData(symbol).subscribe({
+      this.stocksService.getStocksData(symbol, range).subscribe({
         next: (data) => {
-          const stockData = data['Time Series (Daily)'];
-          if (stockData && typeof stockData === 'object') {
-            this.allStocksData[symbol] = stockData;
+          // Handle null response (all API sources failed for this symbol)
+          if (!data) {
+            console.warn(`No data received for ${symbol} (null response)`);
+          } else {
+            const stockData = data['Time Series (Daily)'];
+            if (stockData && typeof stockData === 'object') {
+              this.allStocksData[symbol] = stockData;
+              successCount++;
+              // Check if this response is live data
+              const info = data['Meta Data']?.['1. Information'];
+              if (info && info.includes('Live Data')) {
+                this.isLiveDataSource = true;
+              }
+            }
           }
           
           completedRequests++;
           if (completedRequests === totalSymbols) {
-            this.prepareMultiLineChart();
             this.isLoading = false;
-            this.dataSource = 'Multi-stock comparison chart';
-            this.cdr.detectChanges();
-            if (this.chart) {
-              this.chart.update();
+            
+            // Only prepare chart if at least some data was received
+            if (successCount > 0) {
+              this.prepareMultiLineChart();
+              this.dataSource = this.isLiveDataSource
+                ? `Multi-stock comparison - ${successCount}/${totalSymbols} sources`
+                : 'Multi-stock comparison chart';
+              this.cdr.detectChanges();
+              if (this.chart) {
+                this.chart.update();
+              }
+            } else {
+              // No data received from any source
+              this.errorMessage = 'Unable to fetch stock data from any source. Please check your connection and try again.';
             }
           }
         },
@@ -357,11 +408,15 @@ export class ExperimentComponent implements OnInit {
           console.error(`Error fetching data for ${symbol}:`, error);
           completedRequests++;
           if (completedRequests === totalSymbols) {
-            this.prepareMultiLineChart(); // Still prepare with whatever data we have
             this.isLoading = false;
-            this.cdr.detectChanges();
-            if (this.chart) {
-              this.chart.update();
+            if (successCount > 0) {
+              this.prepareMultiLineChart(); // Prepare with whatever data we have
+              this.cdr.detectChanges();
+              if (this.chart) {
+                this.chart.update();
+              }
+            } else {
+              this.errorMessage = 'Failed to fetch stock data. Please try again later.';
             }
           }
         }
@@ -370,13 +425,17 @@ export class ExperimentComponent implements OnInit {
   }
 
   prepareMultiLineChart() {
-    // Get common date range (last 30 days)
+    const days = this.getDaysFromRange(this.timeRange);
+    
+    // Get common date range from all stocks
     const allDates = new Set<string>();
     Object.values(this.allStocksData).forEach(stockData => {
-      Object.keys(stockData).slice(0, 30).forEach(date => allDates.add(date));
+      // Sort dates lexicographically (ISO format sorts correctly), take the last N (newest)
+      const allDatesSorted = Object.keys(stockData).sort();
+      allDatesSorted.slice(-days).forEach(date => allDates.add(date));
     });
     
-    const commonDates = Array.from(allDates).sort().slice(-30);
+    const commonDates = Array.from(allDates).sort();
     this.chartLabels = commonDates.map(date => new Date(date).toLocaleDateString());
     
     // Create datasets for each stock
