@@ -250,8 +250,11 @@ export class Real3DComponent implements OnInit, OnDestroy {
     ground.position.set(0, 0.5, -roomSize / 2 - 1);
     this.scene.add(ground);
 
-    // Window on back wall
-    this.buildWindow(0, 1.8, -roomSize / 2 + 0.01, 1.8, 1.2);
+    // Window on back wall - increased size
+    this.buildWindow(0, 1.8, -roomSize / 2 + 0.01, 2.8, 1.8);
+    
+    // Add window on right wall - properly rotated for side wall
+    this.buildWindow(roomSize / 2 - 0.01, 1.8, 0, 1.6, 1.4, true);
   }
 
   private buildPlatform() {
@@ -277,58 +280,92 @@ export class Real3DComponent implements OnInit, OnDestroy {
     this.scene.add(rim);
   }
 
-  private buildWindow(x: number, y: number, z: number, width: number, height: number) {
-    const frameMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  private buildWindow(x: number, y: number, z: number, width: number, height: number, isSideWall: boolean = false) {
+    const frameMat = new THREE.MeshLambertMaterial({ color: 0xd4c5a9 }); // Warm wood frame instead of white
     const frameThickness = 0.06;
 
-    const topFrame = new THREE.Mesh(new THREE.BoxGeometry(width + frameThickness, frameThickness, 0.08), frameMat);
-    topFrame.position.set(x, y + height / 2, z);
-    this.scene.add(topFrame);
+    if (isSideWall) {
+      // Window placed on side wall (rotated 90 degrees)
+      const topFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, frameThickness, width + frameThickness), frameMat);
+      topFrame.position.set(x, y + height / 2, z);
+      this.scene.add(topFrame);
 
-    const bottomFrame = new THREE.Mesh(new THREE.BoxGeometry(width + frameThickness, frameThickness, 0.08), frameMat);
-    bottomFrame.position.set(x, y - height / 2, z);
-    this.scene.add(bottomFrame);
+      const bottomFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, frameThickness, width + frameThickness), frameMat);
+      bottomFrame.position.set(x, y - height / 2, z);
+      this.scene.add(bottomFrame);
 
-    const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(frameThickness, height, 0.08), frameMat);
-    leftFrame.position.set(x - width / 2, y, z);
-    this.scene.add(leftFrame);
+      const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, height, frameThickness), frameMat);
+      leftFrame.position.set(x, y, z - width / 2);
+      this.scene.add(leftFrame);
 
-    const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(frameThickness, height, 0.08), frameMat);
-    rightFrame.position.set(x + width / 2, y, z);
-    this.scene.add(rightFrame);
+      const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, height, frameThickness), frameMat);
+      rightFrame.position.set(x, y, z + width / 2);
+      this.scene.add(rightFrame);
 
-    // Window glass
-    const glassGeom = new THREE.PlaneGeometry(width - 0.05, height - 0.05);
-    const glassMat = new THREE.MeshLambertMaterial({
-      color: 0xaaddff,
-      transparent: true,
-      opacity: 0.4,
-    });
-    const glass = new THREE.Mesh(glassGeom, glassMat);
-    glass.position.set(x, y, z + 0.03);
-    glass.renderOrder = 5;
-    this.scene.add(glass);
+      // Window glass for side wall
+      const glassGeom = new THREE.PlaneGeometry(height, width - 0.05);
+      const glassMat = new THREE.MeshLambertMaterial({
+        color: 0xaaddff,
+        transparent: true,
+        opacity: 0.4,
+      });
+      const glass = new THREE.Mesh(glassGeom, glassMat);
+      glass.rotation.y = Math.PI / 2;
+      glass.position.set(x - 0.03, y, z);
+      glass.renderOrder = 5;
+      this.scene.add(glass);
+    } else {
+      // Normal window on back wall
+      const topFrame = new THREE.Mesh(new THREE.BoxGeometry(width + frameThickness, frameThickness, 0.08), frameMat);
+      topFrame.position.set(x, y + height / 2, z);
+      this.scene.add(topFrame);
 
-    // Cross bars
-    const hBar = new THREE.Mesh(new THREE.BoxGeometry(width, 0.04, 0.06), frameMat);
-    hBar.position.set(x, y, z + 0.015);
-    hBar.renderOrder = 6;
-    this.scene.add(hBar);
-    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, height, 0.06), frameMat);
-    vBar.position.set(x, y, z + 0.015);
-    vBar.renderOrder = 6;
-    this.scene.add(vBar);
+      const bottomFrame = new THREE.Mesh(new THREE.BoxGeometry(width + frameThickness, frameThickness, 0.08), frameMat);
+      bottomFrame.position.set(x, y - height / 2, z);
+      this.scene.add(bottomFrame);
+
+      const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(frameThickness, height, 0.08), frameMat);
+      leftFrame.position.set(x - width / 2, y, z);
+      this.scene.add(leftFrame);
+
+      const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(frameThickness, height, 0.08), frameMat);
+      rightFrame.position.set(x + width / 2, y, z);
+      this.scene.add(rightFrame);
+
+      // Window glass
+      const glassGeom = new THREE.PlaneGeometry(width - 0.05, height - 0.05);
+      const glassMat = new THREE.MeshLambertMaterial({
+        color: 0xaaddff,
+        transparent: true,
+        opacity: 0.4,
+      });
+      const glass = new THREE.Mesh(glassGeom, glassMat);
+      glass.position.set(x, y, z + 0.03);
+      glass.renderOrder = 5;
+      this.scene.add(glass);
+
+      // Cross bars
+      const hBar = new THREE.Mesh(new THREE.BoxGeometry(width, 0.04, 0.06), frameMat);
+      hBar.position.set(x, y, z + 0.015);
+      hBar.renderOrder = 6;
+      this.scene.add(hBar);
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, height, 0.06), frameMat);
+      vBar.position.set(x, y, z + 0.015);
+      vBar.renderOrder = 6;
+      this.scene.add(vBar);
+    }
   }
 
   private buildFurniture() {
-    this.buildSofa(-1.5, 0, -1.5, 2.0, 0.45, 0.85);
-    this.buildBed(1.8, 0, -1.8, 1.4, 2.0);
-    this.buildCoffeeTable(0, 0, 0.3, 1.0, 0.4);
+    // Increased furniture sizes for proper room scale
+    this.buildSofa(-1.8, 0, -1.2, 2.4, 0.65, 1.05);
+    this.buildBed(2.0, 0, -2.2, 1.8, 2.4);
+    this.buildCoffeeTable(0, 0, 0.3, 1.3, 0.45);
     this.buildLamp(-2.2, 0, 1.5);
+    this.buildCeilingLamp(0, 3, 0);
     this.buildRug(0, 0.01, 0, 2.5, 1.8);
-    this.buildFlowers(1.8, 0.7, 1.8);
-    this.buildPictureFrame(0, 1.8, -2.99, 0.8, 0.6);
-    this.buildPictureFrame(-1.5, 1.8, -2.99, 0.5, 0.5);
+    this.buildFlowers(0, 0.4, 0.3); // Placed on coffee table instead of floating
+    // Removed flying pictures from back wall
     this.buildBookshelf(-2.5, 0, 0, 0.8, 1.8, 0.35);
   }
 
@@ -475,7 +512,7 @@ export class Real3DComponent implements OnInit, OnDestroy {
 
   private buildLamp(x: number, y: number, z: number) {
     const metalMat = new THREE.MeshLambertMaterial({ color: 0x444444 });
-    const shadeMat = new THREE.MeshLambertMaterial({ color: 0xfff8dc });
+    const shadeMat = new THREE.MeshLambertMaterial({ color: 0x9a7b4f }); // Warm beige instead of white - doesn't blend with wall
 
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.05, 16), metalMat);
     base.position.set(x, y + 0.025, z);
@@ -565,6 +602,28 @@ export class Real3DComponent implements OnInit, OnDestroy {
     const art = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.7, height * 0.5), artMat);
     art.position.set(x, y, z - 0.022);
     this.scene.add(art);
+  }
+
+  private buildCeilingLamp(x: number, y: number, z: number) {
+    const metalMat = new THREE.MeshLambertMaterial({ color: 0x444444 });
+    const shadeMat = new THREE.MeshLambertMaterial({ color: 0xf5f5dc });
+
+    // Ceiling plate
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 16), metalMat);
+    plate.position.set(x, y - 0.015, z);
+    this.scene.add(plate);
+
+    // Lamp shade
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.25, 0.35, 20, 1, true), shadeMat);
+    shade.position.set(x, y - 0.2, z);
+    shade.castShadow = true;
+    this.scene.add(shade);
+
+    // Bottom diffuser
+    const diffuser = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+    diffuser.rotation.x = Math.PI / 2;
+    diffuser.position.set(x, y - 0.38, z);
+    this.scene.add(diffuser);
   }
 
   private buildBookshelf(x: number, y: number, z: number, width: number, height: number, depth: number) {
