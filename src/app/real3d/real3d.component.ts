@@ -712,12 +712,8 @@ export class Real3DComponent implements OnInit, OnDestroy {
         // Clamp
         this.targetOrbitElevation = Math.max(elevMin, Math.min(elevMax, this.targetOrbitElevation));
 
-        // Zoom: fixed - larger face (closer user) = zoom IN (smaller radius)
-        const minRadius = 2.5;
-        const maxRadius = 5.5;
-        // Inverted scaling: 0.3 = closest = minRadius, 3 = farthest = maxRadius
-        this.targetOrbitRadius = maxRadius - (depth - 0.3) / (3 - 0.3) * (maxRadius - minRadius);
-        this.targetOrbitRadius = Math.max(minRadius, Math.min(maxRadius, this.targetOrbitRadius));
+        // Fixed camera distance - no zooming, locked orbit radius
+        this.targetOrbitRadius = 4.0;
 
         // Also use yaw for additional azimuth shift (head turning amplifies orbit)
         const yawBoost = pose.yaw * 0.08;
