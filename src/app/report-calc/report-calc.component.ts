@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { catchError, finalize, map } from 'rxjs/operators';
 import { of } from 'rxjs';
+import { StocksService } from '../stocks.service';
 
 interface GoldPurchase {
   id: number;
@@ -30,6 +31,8 @@ export class ReportCalcComponent implements OnInit {
   currentGoldPrice = 2050; // USD per ounce
   totalMoneyGained = 0;
   isLoadingPrice = false; // Track loading state for the fetch button
+  goldPriceError: string | null = null;
+  lastUpdated: Date | null = null;
 
   // Purchase data
   purchases: GoldPurchase[] = [];
@@ -44,7 +47,7 @@ export class ReportCalcComponent implements OnInit {
     quantity: 1
   };
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private stocksService: StocksService) {}
 
   ngOnInit() {
     this.loadPurchasesFromLocalStorage(); // Load first
@@ -227,44 +230,51 @@ export class ReportCalcComponent implements OnInit {
     this.drawChart(this.chartCanvas.nativeElement.getContext('2d')!);
   }
 
+  /**
+   * Fetch real gold price from Yahoo Finance (GC=F = Gold Futures)
+   */
   fetchGoldPriceFromInternet() {
     this.isLoadingPrice = true;
+    this.goldPriceError = null;
 
-    // Using a more reliable free API for gold prices
-    const apiUrl = 'https://www.goldapi.io/api/XAU/USD';
+    // GC=F is the Yahoo Finance ticker for Gold Futures
+    this.stocksService.getStocksData('GC=F', '1d').subscribe({
+      next: (data: any) => {
+        if (data && data['Meta Data'] && data['Meta Data']['6. Current Price']) {
+          const price = parseFloat(data['Meta Data']['6. Current Price']);
+          if (price > 0) {
+            this.currentGoldPrice = price;
+            this.lastUpdated = new Date();
+            this.goldPriceError = null;
 
-    // We'll use a simulated realistic gold price instead of an unreliable public API
-    // This simulates what would happen with a proper API call but without needing API keys
-    setTimeout(() => {
-      try {
-        // Generate a realistic gold price based on current market (as of 2023-2024)
-        // Gold has been fluctuating between $1800-$2400 per troy ounce
-        const basePrice = 2100; // Base realistic price
-        const variation = 200;   // +/- variation to simulate market fluctuation
-        const simulatedPrice = basePrice + (Math.random() * variation - variation/2);
-        const formattedPrice = parseFloat(simulatedPrice.toFixed(2));
+            // Update all purchases with the new price
+            this.updateAllCurrentPrices();
+            this.applyCurrentPriceToAll();
 
-        console.log('Gold price simulated:', formattedPrice);
-        this.currentGoldPrice = formattedPrice;
-        this.updateAllCurrentPrices();
-        this.applyCurrentPriceToAll();
-
-      } catch (error) {
-        console.error('Error in price simulation:', error);
-        this.useFallbackGoldPrice();
-      } finally {
+            console.log('Gold price fetched successfully:', this.currentGoldPrice);
+          } else {
+            this.goldPriceError = 'Invalid gold price received from API. Please try again.';
+            console.error('Invalid gold price:', price);
+          }
+        } else {
+          this.goldPriceError = 'Failed to parse gold price from API response. Please try again.';
+          console.error('Invalid API response:', data);
+        }
+      },
+      error: (error) => {
+        this.goldPriceError = 'Unable to fetch gold price. Check your internet connection and try again.';
+        console.error('Failed to fetch gold price:', error);
+      },
+      complete: () => {
         this.isLoadingPrice = false;
       }
-    }, 1000); // Simulate network delay of 1 second
+    });
   }
 
-  // Fallback method if the primary approach fails
-  private useFallbackGoldPrice() {
-    const estimatedPrice = 2050 + Math.random() * 150;
-    const formattedPrice = parseFloat(estimatedPrice.toFixed(2));
-    alert(`Using estimated gold price: $${formattedPrice}`);
-    this.currentGoldPrice = formattedPrice;
-    this.updateAllCurrentPrices();
-    this.applyCurrentPriceToAll();
+  /**
+   * Get current gold price
+   */
+  getCurrentGoldPrice(): number {
+    return this.currentGoldPrice;
   }
 }

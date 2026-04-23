@@ -40,10 +40,12 @@
           step="0.01">
       </div>
       <div class="setting-group setting-group-button">
-        <button (click)="fetchGoldPriceFromInternet()" class="fetch-btn">
+        <button (click)="fetchGoldPriceFromInternet()" class="fetch-btn" [disabled]="isLoadingPrice">
           <span *ngIf="!isLoadingPrice">Get Price from Internet</span>
           <span *ngIf="isLoadingPrice">Loading...</span>
         </button>
+        <div *ngIf="goldPriceError" class="price-error">{{ goldPriceError }}</div>
+        <div *ngIf="lastUpdated" class="price-updated">Last updated: {{ lastUpdated | date:'medium' }}</div>
       </div>
       <div class="setting-group setting-group-button">
         <button (click)="applyCurrentPriceToAll()" class="apply-btn">Apply Price to All Purchases</button>

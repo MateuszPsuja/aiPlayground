@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { SafeResourceUrl, DomSanitizer } from '@angular/platform-browser';
+import { VisualizerService } from './visualizer.service';
 
 @Component({
   selector: 'app-home',
@@ -13,8 +14,11 @@ import { SafeResourceUrl, DomSanitizer } from '@angular/platform-browser';
 export class HomeComponent implements OnInit, OnDestroy {
   private animationFrameId: number | null = null;
   private particles: {element: SVGElement, x: number, y: number, phase1: number, phase2: number}[] = [];
+  private visualizerService: VisualizerService;
 
-  constructor(private sanitizer: DomSanitizer) {}
+  constructor(private sanitizer: DomSanitizer, private visualizer: VisualizerService) {
+    this.visualizerService = visualizer;
+  }
 
   ngOnInit(): void {
     // Create SVG filters dynamically
@@ -28,12 +32,16 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     // Start animation loop
     this.startAnimationLoop();
+    
+    // Start visualizer
+    this.visualizerService.startVisualization();
   }
 
   ngOnDestroy(): void {
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
+    this.visualizerService.stopVisualization();
   }
 
   private createSVGFilters(): void {
