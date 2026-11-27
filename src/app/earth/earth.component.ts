@@ -1,7 +1,8 @@
-import { Component, ElementRef, OnDestroy, AfterViewInit, ViewChild, HostListener } from '@angular/core';
+import { Component, ElementRef, OnDestroy, AfterViewInit, ViewChild, HostListener, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EarthTexturesService } from './earth-textures.service';
 
 @Component({
   selector: 'app-earth',
@@ -14,26 +15,27 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
   @ViewChild('earthCanvas') private canvasRef!: ElementRef;
 
   title = 'Earth Visualization';
+  isLoading = true;
 
-  // Three.js properties
+  private texturesService = inject(EarthTexturesService);
+  private cdr = inject(ChangeDetectorRef);
   private camera!: THREE.PerspectiveCamera;
   private scene!: THREE.Scene;
   private renderer!: THREE.WebGLRenderer;
   private earth!: THREE.Mesh;
   private controls!: OrbitControls;
-  private animationId: number = 0;
-  private isRotating: boolean = true;
-
-  constructor() {}
+  private animationId = 0;
+  private isRotating = true;
+  private cloudMesh!: THREE.Mesh;
+  private starField!: THREE.Points;
+  private nightLightsMesh!: THREE.Mesh;
 
   ngAfterViewInit(): void {
-    // Ensure the canvas is ready
     setTimeout(() => {
       this.initThreeJs();
-      this.createEarth();
+      this.createStarField();
       this.addLights();
-      this.animate();
-      console.log('Earth visualization initialized');
+      this.loadTexturesAndCreateEarth();
     }, 100);
   }
 
@@ -58,27 +60,22 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
   }
 
   private initThreeJs(): void {
-    // Scene
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x121212);
 
-    // Camera
     const width = this.getCanvasWidth();
     const height = this.getCanvasHeight();
-    this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-
-    // Position camera farther back to see the Earth
+    this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
     this.camera.position.z = 10;
 
-    // Renderer
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvasRef.nativeElement,
       antialias: true
     });
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
 
-    // Controls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
@@ -87,69 +84,279 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     this.controls.maxDistance = 20;
   }
 
-  private createEarth(): void {
-    const geometry = new THREE.SphereGeometry(4, 64, 64);
-    const loader = new THREE.TextureLoader();
+  private async loadTexturesAndCreateEarth(): Promise<void> {
+    try {
+      const [dayTexture, bumpTexture, specularTexture, cloudTexture, nightTexture] = await Promise.all([
+        this.texturesService.getDayTexture(),
+        this.texturesService.getBumpTexture(),
+        this.texturesService.getSpecularTexture(),
+        this.texturesService.getCloudTexture(),
+        this.texturesService.getNightTexture(),
+      ]);
 
-    // Load textures
-    const dayTexture = loader.load('assets/world-map.svg');
-    // Load bump and specular textures from world-bump.svg
-    const bumpTexture = loader.load('assets/world-bump.svg');
-    const specularTexture = loader.load('assets/world-bump.svg');
+      this.createEarth(dayTexture, bumpTexture, specularTexture, cloudTexture, nightTexture);
+    } catch (error) {
+      console.error('Failed to load Earth textures:', error);
+      const [dayTexture, bumpTexture, specularTexture, cloudTexture] = await Promise.all([
+        this.texturesService.getDayTexture(),
+        this.texturesService.getBumpTexture(),
+        this.texturesService.getSpecularTexture(),
+        this.texturesService.getCloudTexture(),
+      ]);
+      this.createEarth(dayTexture, bumpTexture, specularTexture, cloudTexture, null);
+    } finally {
+      this.isLoading = false;
+      this.cdr.markForCheck();
+      this.animate();
+    }
+  }
+
+  private createEarth(
+    dayTexture: THREE.Texture,
+    bumpTexture: THREE.Texture,
+    specularTexture: THREE.Texture,
+    cloudTexture: THREE.Texture,
+    nightTexture: THREE.Texture | null
+  ): void {
+    const geometry = new THREE.SphereGeometry(4, 128, 128);
 
     const earthMaterial = new THREE.MeshPhongMaterial({
       map: dayTexture,
       bumpMap: bumpTexture,
-      bumpScale: 0.3,
+      bumpScale: 0.15,
       specularMap: specularTexture,
-      specular: new THREE.Color(0x333333),
-      shininess: 20
+      specular: new THREE.Color(0xaaaaaa),
+      shininess: 35
     });
 
     this.earth = new THREE.Mesh(geometry, earthMaterial);
     this.earth.rotation.x = THREE.MathUtils.degToRad(23.5);
     this.scene.add(this.earth);
 
-    // Add cloud layer
-    const cloudGeometry = new THREE.SphereGeometry(4.05, 64, 64);
-    const cloudTexture = loader.load('assets/clouds.svg');
+    // Night lights layer
+    if (nightTexture) {
+      const nightGeometry = new THREE.SphereGeometry(4.02, 128, 128);
+      const nightMaterial = new THREE.ShaderMaterial({
+        uniforms: {
+          uLightDir: { value: new THREE.Vector3(5, 3, 5).normalize() }
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec2 vUv;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uLightDir;
+          varying vec3 vNormal;
+          varying vec2 vUv;
+          uniform sampler2D uNightTexture;
+          void main() {
+            float lightDot = dot(vNormal, uLightDir);
+            float nightFactor = smoothstep(-0.1, -0.4, lightDot);
+            vec4 nightColor = texture2D(uNightTexture, vUv);
+            float intensity = nightColor.r * nightFactor;
+            gl_FragColor = vec4(nightColor.rgb * 1.5, intensity);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      nightMaterial.uniforms['uNightTexture'] = { value: nightTexture };
+      this.nightLightsMesh = new THREE.Mesh(nightGeometry, nightMaterial);
+      this.earth.add(this.nightLightsMesh);
+    }
+
+    // Cloud layer
+    const cloudGeometry = new THREE.SphereGeometry(4.08, 128, 128);
     const cloudMaterial = new THREE.MeshPhongMaterial({
       map: cloudTexture,
       transparent: true,
-      opacity: 0.4,
-      depthWrite: false
+      opacity: 0.55,
+      depthWrite: false,
+      side: THREE.DoubleSide
     });
-    const cloudMesh = new THREE.Mesh(cloudGeometry, cloudMaterial);
-    this.scene.add(cloudMesh);
+    this.cloudMesh = new THREE.Mesh(cloudGeometry, cloudMaterial);
+    this.earth.add(this.cloudMesh);
 
-    // Add atmosphere glow
-    const atmosphereGeometry = new THREE.SphereGeometry(4.2, 64, 64);
-    const atmosphereMaterial = new THREE.MeshBasicMaterial({
-      color: 0x93cfef,
-      side: THREE.BackSide,
+    // Atmosphere glow with custom Fresnel shader
+    const atmosphereGeometry = new THREE.SphereGeometry(4.5, 64, 64);
+    const atmosphereMaterial = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPos.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormal;
+        varying vec3 vWorldPosition;
+        uniform vec3 uLightDir;
+        void main() {
+          vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+          float rim = 1.0 - max(dot(viewDir, vNormal), 0.0);
+          rim = pow(rim, 3.0);
+
+          float lightDot = max(dot(vNormal, uLightDir), 0.0);
+          float dayFactor = smoothstep(0.1, 0.5, lightDot);
+
+          vec3 dayColor = mix(vec3(0.3, 0.6, 1.0), vec3(0.5, 0.8, 1.0), rim);
+          vec3 nightColor = vec3(0.05, 0.1, 0.3);
+          vec3 color = mix(nightColor, dayColor, dayFactor);
+
+          float alpha = rim * (0.15 + 0.12 * dayFactor);
+          gl_FragColor = vec4(color, alpha);
+        }
+      `,
+      uniforms: {
+        uLightDir: { value: new THREE.Vector3(5, 3, 5).normalize() }
+      },
+      side: THREE.FrontSide,
       transparent: true,
-      opacity: 0.2
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
     });
     const atmosphereMesh = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
     this.scene.add(atmosphereMesh);
 
-    // Store cloud mesh for rotation
-    this.earth.userData['clouds'] = cloudMesh;
+    // Outer glow halo
+    const haloGeometry = new THREE.SphereGeometry(4.8, 64, 64);
+    const haloMaterial = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vWorldPosition;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPos.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormal;
+        varying vec3 vWorldPosition;
+        uniform vec3 uLightDir;
+        void main() {
+          vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+          float rim = 1.0 - max(dot(viewDir, vNormal), 0.0);
+          rim = pow(rim, 5.0);
 
-    console.log('Earth, clouds, and atmosphere added to scene');
+          float lightDot = max(dot(vNormal, uLightDir), 0.0);
+          float dayFactor = smoothstep(0.0, 0.6, lightDot);
+
+          vec3 color = mix(vec3(0.02, 0.05, 0.15), vec3(0.3, 0.6, 1.0), dayFactor);
+          float alpha = rim * 0.1 * (0.2 + 0.5 * dayFactor);
+          gl_FragColor = vec4(color, alpha);
+        }
+      `,
+      uniforms: {
+        uLightDir: { value: new THREE.Vector3(5, 3, 5).normalize() }
+      },
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const haloMesh = new THREE.Mesh(haloGeometry, haloMaterial);
+    this.scene.add(haloMesh);
+  }
+
+  private createStarField(): void {
+    const starsGeometry = new THREE.BufferGeometry();
+    const count = 6000;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3;
+      const radius = 200 + Math.random() * 800;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+
+      positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+      positions[i3 + 2] = radius * Math.cos(phi);
+
+      const temp = Math.random();
+      if (temp > 0.9) {
+        colors[i3] = 0.8; colors[i3 + 1] = 0.85; colors[i3 + 2] = 1.0;
+      } else if (temp > 0.7) {
+        colors[i3] = 1.0; colors[i3 + 1] = 0.95; colors[i3 + 2] = 0.8;
+      } else {
+        colors[i3] = 1.0; colors[i3 + 1] = 1.0; colors[i3 + 2] = 1.0;
+      }
+
+      sizes[i] = Math.random() * 2.5 + 0.5;
+    }
+
+    starsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    starsGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    starsGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    const starMaterial = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 } },
+      vertexShader: `
+        attribute float size;
+        varying vec3 vColor;
+        varying float vSize;
+        void main() {
+          vColor = color;
+          vSize = size;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = size * (300.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        void main() {
+          float dist = length(gl_PointCoord - vec2(0.5));
+          if (dist > 0.5) discard;
+          float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+          gl_FragColor = vec4(vColor, alpha);
+        }
+      `,
+      transparent: true,
+      vertexColors: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    this.starField = new THREE.Points(starsGeometry, starMaterial);
+    this.scene.add(this.starField);
   }
 
   private addLights(): void {
-    // Add ambient light for base illumination
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    const ambientLight = new THREE.AmbientLight(0x6688aa, 1.4);
     this.scene.add(ambientLight);
 
-    // Add directional light for shadows and highlights
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(5, 3, 5);
+    const hemiLight = new THREE.HemisphereLight(0x99ccff, 0x557733, 1.2);
+    this.scene.add(hemiLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xfff5e6, 1.4);
+    directionalLight.position.set(8, 5, 6);
     this.scene.add(directionalLight);
 
-    console.log('Lights added to scene');
+    const fillLight1 = new THREE.DirectionalLight(0x6699cc, 0.8);
+    fillLight1.position.set(-6, 3, -5);
+    this.scene.add(fillLight1);
+
+    const fillLight2 = new THREE.DirectionalLight(0x77aaee, 0.6);
+    fillLight2.position.set(4, -5, 7);
+    this.scene.add(fillLight2);
+
+    const fillLight3 = new THREE.DirectionalLight(0x5588bb, 0.7);
+    fillLight3.position.set(-4, 6, -3);
+    this.scene.add(fillLight3);
   }
 
   private animate(): void {
@@ -157,8 +364,11 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
 
     if (this.isRotating) {
       this.earth.rotation.y += 0.002;
-      const clouds = this.earth.userData['clouds'] as THREE.Mesh;
-      clouds.rotation.y += 0.001;
+      this.cloudMesh.rotation.y += 0.0008;
+    }
+
+    if (this.starField) {
+      this.starField.rotation.y += 0.0001;
     }
 
     this.controls.update();
@@ -180,7 +390,6 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
       cancelAnimationFrame(this.animationId);
     }
 
-    // Dispose resources
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
         object.geometry.dispose();
@@ -191,6 +400,11 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
         }
       }
     });
+
+    if (this.starField) {
+      this.starField.geometry.dispose();
+      (this.starField.material as THREE.Material).dispose();
+    }
 
     if (this.renderer) {
       this.renderer.dispose();

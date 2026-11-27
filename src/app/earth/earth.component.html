@@ -4,7 +4,7 @@
   <div class="visualization-area">
     <div class="info-panel">
       <h2>Interactive Earth Visualization</h2>
-      <p>Explore our planet Earth in 3D with country boundaries.</p>
+      <p>Explore our planet Earth in 3D with real satellite imagery textures from NASA and ESA.</p>
       <p>Interactions:</p>
       <ul>
         <li>Click and drag to rotate the view</li>
@@ -20,16 +20,20 @@
       <div class="features">
         <h3>Features:</h3>
         <ul>
-          <li>3D Earth representation with realistic textures</li>
-          <li>Cloud layer with transparency</li>
-          <li>Country boundaries</li>
-          <li>Realistic lighting</li>
-          <li>Interactive controls</li>
+          <li>Real satellite imagery Earth day map</li>
+          <li>Cloud layer with independent rotation</li>
+          <li>City lights on the night side</li>
+          <li>Atmosphere glow shader</li>
+          <li>Interactive orbit controls</li>
         </ul>
       </div>
     </div>
 
     <div class="earth-viewport">
+      <div class="loading-overlay" *ngIf="isLoading">
+        <div class="spinner"></div>
+        <span>Loading textures...</span>
+      </div>
       <canvas #earthCanvas></canvas>
     </div>
   </div>
