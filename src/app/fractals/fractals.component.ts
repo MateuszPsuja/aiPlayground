@@ -19,11 +19,12 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   // Fractal settings
   public maxIterations: number = 150;
   public zoom: number = 300;
-  public offsetX: number = 0;
-  public offsetY: number = 0;
+  public offsetX: number = -0.745;
+  public offsetY: number = 0.1;
   public fractalType: string = 'mandelbrot';
-  public colorScheme: string = 'rainbow';
+  public colorScheme: string = 'lava';
   public animate: boolean = false;
+  public pixelScale: number = 4;
   public juliaParams = {
     real: -0.7,
     imag: 0.27015
@@ -42,11 +43,11 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     const canvas = this.canvasRef.nativeElement;
-    this.setupCanvas();
 
     const context = canvas.getContext('2d');
     if (context) {
       this.ctx = context;
+      this.setupCanvas();
 
       // Setup mouse events for panning
       canvas.addEventListener('mousedown', this.handleMouseDown.bind(this));
@@ -77,7 +78,6 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  @HostListener('window:resize')
   setupCanvas() {
     const canvas = this.canvasRef.nativeElement;
     const dpr = window.devicePixelRatio || 1;
@@ -86,13 +86,15 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     const headerHeight = 60;
     const availableHeight = window.innerHeight - headerHeight;
 
-    // Set canvas logical size (internal resolution)
-    canvas.width = window.innerWidth * dpr;
-    canvas.height = availableHeight * dpr;
+    // Set canvas physical size (internal resolution) at DPR for crisp rendering
+    const logicalWidth = window.innerWidth;
+    const logicalHeight = availableHeight;
+    canvas.width = Math.floor(logicalWidth * dpr);
+    canvas.height = Math.floor(logicalHeight * dpr);
 
-    // Set display size (CSS)
-    canvas.style.width = '100%';
-    canvas.style.height = `${availableHeight}px`;
+    // Set display size (CSS) in logical pixels
+    canvas.style.width = `${logicalWidth}px`;
+    canvas.style.height = `${logicalHeight}px`;
 
     // Position the canvas below the header
     const container = canvas.parentElement;
@@ -100,9 +102,12 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
       container.style.position = 'absolute';
       container.style.top = `${headerHeight}px`;
       container.style.left = '0';
-      container.style.width = '100%';
-      container.style.height = `${availableHeight}px`;
+      container.style.width = `${logicalWidth}px`;
+      container.style.height = `${logicalHeight}px`;
     }
+
+    // Update ctx transform to match
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   updateCanvas(imageData: Uint8ClampedArray, width: number, height: number) {
@@ -112,7 +117,7 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     const tempCtx = this.tempCanvas.getContext('2d');
     if (tempCtx) {
       tempCtx.putImageData(imgData, 0, 0);
-      this.ctx.imageSmoothingEnabled = true;
+      this.ctx.imageSmoothingEnabled = false;
       this.ctx.drawImage(
         this.tempCanvas,
         0, 0, width, height,
@@ -129,21 +134,22 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
 
     // Use a lower resolution during animation to maintain high FPS
     const scale = this.animate ? 0.5 : 1;
-    const targetWidth = Math.floor(canvas.width * scale);
-    const targetHeight = Math.floor(canvas.height * scale);
+    const targetWidth = Math.floor((canvas.width / dpr) * scale);
+    const targetHeight = Math.floor((canvas.height / dpr) * scale);
 
     this.worker.postMessage({
       width: targetWidth,
       height: targetHeight,
       maxIterations: this.maxIterations,
-      zoom: this.zoom * dpr * this.currentZoomScale,
+      zoom: this.zoom * this.currentZoomScale,
       offsetX: this.offsetX,
       offsetY: this.offsetY,
       fractalType: this.fractalType,
       juliaReal: this.juliaParams.real,
       juliaImag: this.juliaParams.imag,
       colorScheme: this.colorScheme,
-      colorOffset: (this.time * 1440) % 360
+      colorOffset: (this.time * 12) % 360,
+      pixelScale: this.pixelScale
     });
   }
 
@@ -162,9 +168,8 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
       this.juliaParams.real = -0.7 + 0.1 * Math.sin(this.time / 2);
       this.juliaParams.imag = 0.27015 + 0.05 * Math.cos(this.time / 3);
     } else {
-      // For Mandelbrot/Burning Ship, add a subtle zoom effect to make it "animate"
-      // This creates a visual movement so the user sees something is happening.
-      this.currentZoomScale = 1 + 0.05 * Math.sin(this.time);
+      // Infinite exponential zoom — never resets, keeps going deeper forever
+      this.currentZoomScale = Math.pow(10, this.time / 15);
     }
 
     this.updateFractal();
@@ -245,9 +250,12 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
     } else if (this.fractalType === 'julia') {
       this.juliaParams.real = -0.7;
       this.juliaParams.imag = 0.27015;
-    } else {
+    } else if (this.fractalType === 'tricorn') {
       this.offsetX = 0;
       this.offsetY = 0;
+    } else {
+      this.offsetX = -0.745;
+      this.offsetY = 0.1;
     }
     this.updateFractal();
   }

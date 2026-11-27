@@ -1,23 +1,26 @@
 self.onmessage = (event) => {
-  const { width, height, maxIterations, zoom, offsetX, offsetY, fractalType, juliaReal, juliaImag, colorScheme, colorOffset } = event.data;
+  const { width, height, maxIterations, zoom, offsetX, offsetY, fractalType, juliaReal, juliaImag, colorScheme, colorOffset, pixelScale } = event.data;
+
+  const renderWidth = Math.floor(width / (pixelScale || 1));
+  const renderHeight = Math.floor(height / (pixelScale || 1));
 
   let imageData: Uint8ClampedArray;
 
   switch (fractalType) {
     case 'mandelbrot':
-      imageData = generateMandelbrot(width, height, maxIterations, zoom, offsetX, offsetY, colorScheme, colorOffset);
+      imageData = generateMandelbrot(renderWidth, renderHeight, maxIterations, zoom, offsetX, offsetY, colorScheme, colorOffset);
       break;
     case 'julia':
-      imageData = generateJuliaSet(width, height, maxIterations, zoom, offsetX, offsetY, juliaReal, juliaImag, colorScheme, colorOffset);
+      imageData = generateJuliaSet(renderWidth, renderHeight, maxIterations, zoom, offsetX, offsetY, juliaReal, juliaImag, colorScheme, colorOffset);
       break;
-    case 'burning_ship':
-      imageData = generateBurningShip(width, height, maxIterations, zoom, offsetX, offsetY, colorScheme, colorOffset);
+    case 'tricorn':
+      imageData = generateTricorn(renderWidth, renderHeight, maxIterations, zoom, offsetX, offsetY, colorScheme, colorOffset);
       break;
     default:
-      imageData = new Uint8ClampedArray(width * height * 4); // Default to black image
+      imageData = new Uint8ClampedArray(renderWidth * renderHeight * 4); // Default to black image
   }
 
-  self.postMessage({ imageData, width, height });
+  self.postMessage({ imageData, width: renderWidth, height: renderHeight });
 };
 
 // Helper functions for color conversion
@@ -55,6 +58,29 @@ function getColor(iteration: number, maxIterations: number, colorScheme: string,
     case 'electric': {
       const t = (iteration / maxIterations + colorOffset / 360) % 1;
       return { r: Math.floor(150 * t), g: 0, b: Math.floor(255 * t) };
+    }
+    case 'lava': {
+      const step = Math.floor((iteration / maxIterations) * 16);
+      const lavaPalette: number[][] = [
+        [0, 0, 0],       // 0: black (inside set)
+        [30, 5, 0],      // 1: deep dark red
+        [80, 10, 0],     // 2: dark brown-red
+        [140, 20, 0],    // 3: dark orange
+        [180, 40, 0],    // 4: red-orange
+        [210, 70, 5],    // 5: orange
+        [230, 110, 10],  // 6: bright orange
+        [245, 150, 20],  // 7: golden orange
+        [255, 190, 40],  // 8: yellow-orange
+        [255, 220, 80],  // 9: gold
+        [255, 240, 130], // 10: light gold
+        [255, 250, 180], // 11: pale yellow
+        [255, 255, 220], // 12: near-white yellow
+        [255, 255, 240], // 13: white-hot
+        [255, 255, 255], // 14: white
+        [255, 255, 255], // 15: white (overflow)
+      ];
+      const c = lavaPalette[Math.min(step, 15)];
+      return { r: c[0], g: c[1], b: c[2] };
     }
     default:
       const grey = Math.floor((iteration / maxIterations) * 255);
@@ -126,7 +152,7 @@ function generateJuliaSet(width: number, height: number, maxIterations: number, 
   return imageData;
 }
 
-function generateBurningShip(width: number, height: number, maxIterations: number, zoom: number, offsetX: number, offsetY: number, colorScheme: string, colorOffset: number): Uint8ClampedArray {
+function generateTricorn(width: number, height: number, maxIterations: number, zoom: number, offsetX: number, offsetY: number, colorScheme: string, colorOffset: number): Uint8ClampedArray {
   const imageData = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y++) {
     const imagC = (y - height / 2) / zoom + offsetY;
@@ -138,10 +164,8 @@ function generateBurningShip(width: number, height: number, maxIterations: numbe
       let iter = 0;
 
       while(iter < maxIterations) {
-        const absRe = Math.abs(zRe);
-        const absIm = Math.abs(zIm);
-        const nextRe = absRe * absRe - absIm * absIm + realC;
-        const nextIm = 2 * absRe * absIm + imagC;
+        const nextRe = zRe * zRe - zIm * zIm + realC;
+        const nextIm = -2 * zRe * zIm + imagC;
         zRe = nextRe;
         zIm = nextIm;
 

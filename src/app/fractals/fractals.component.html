@@ -10,17 +10,33 @@
 </div>
 
 <div class="controls">
-  <!-- ...existing control groups... -->
   <div class="control-group">
-    <label for="fractalType">Fractal Type:</label>
+    <label for="fractalType">Fractal</label>
     <select id="fractalType" [(ngModel)]="fractalType" (change)="updateFractal()">
       <option value="mandelbrot">Mandelbrot</option>
       <option value="julia">Julia</option>
-      <option value="burning_ship">Burning Ship</option>
+      <option value="tricorn">Tricorn</option>
     </select>
   </div>
   <div class="control-group">
-    <button (click)="toggleAnimation()">{{ animate ? 'Stop Animation' : 'Start Animation' }}</button>
-    <button (click)="resetView()">Reset View</button>
+    <label for="colorScheme">Colors</label>
+    <select id="colorScheme" [(ngModel)]="colorScheme" (change)="updateFractal()">
+      <option value="lava">🌋 Lava</option>
+      <option value="rainbow">Rainbow</option>
+      <option value="fire">Fire</option>
+      <option value="electric">Electric</option>
+      <option value="grayscale">Grayscale</option>
+    </select>
+  </div>
+  <div class="control-group">
+    <label for="pixelScale">Pixels</label>
+    <div class="range-row">
+      <input id="pixelScale" type="range" min="1" max="16" step="1" [(ngModel)]="pixelScale" (input)="updateFractal()">
+      <span>{{ pixelScale }}</span>
+    </div>
+  </div>
+  <div class="control-group actions">
+    <button (click)="toggleAnimation()">{{ animate ? '⏸ Pause' : '▶ Animate' }}</button>
+    <button (click)="resetView()">↺ Reset</button>
   </div>
 </div>
