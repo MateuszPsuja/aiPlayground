@@ -26,7 +26,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.animate();
   }
 
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   onWindowResize() {
     this.resizeCanvas();
   }
