@@ -133,4 +133,37 @@ export class FaceTrackingService {
       return null;
     }
   }
+
+  /**
+   * Compute a normalized head pose from a face detection.
+   * Returns { nx, ny, nz, yaw, pitch } where:
+   *   nx -1..1 : horizontal face position relative to video center
+   *   ny -1..1 : vertical face position relative to video center
+   *   nz  0.3..3 : approximate depth from face size (larger face = closer = larger nz)
+   *   yaw  : head turn angle (from landmarks)
+   *   pitch: head tilt angle (from landmarks)
+   */
+  getHeadPose(
+    detection: FaceDetectionWithLandmarksAndExpressions,
+    videoW: number,
+    videoH: number
+  ): { nx: number; ny: number; nz: number; yaw: number; pitch: number } {
+    const box = detection.detection.box;
+    const faceCenterX = box.x + box.width / 2;
+    const faceCenterY = box.y + box.height / 2;
+
+    // Normalize to -1..1 relative to video center
+    const nx = (faceCenterX - videoW / 2) / (videoW / 2);
+    const ny = (faceCenterY - videoH / 2) / (videoH / 2);
+
+    // Face size as a fraction of video height, mapped to a depth range
+    // A bigger box means the face is closer to the camera -> larger nz
+    const faceSizeRatio = box.height / videoH;
+    const nz = Math.min(Math.max(faceSizeRatio * 8, 0.3), 3);
+
+    // Compute yaw and pitch from landmarks
+    const [pitch, yaw] = this.getRotation(detection.landmarks);
+
+    return { nx, ny, nz, yaw, pitch };
+  }
 }

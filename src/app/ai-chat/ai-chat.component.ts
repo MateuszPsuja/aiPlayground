@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Observable, Subject, of } from 'rxjs';
@@ -8,7 +9,7 @@ import { AIService, GenerateTextResponse } from './ai-chat.service';
 
 @Component({
   selector: 'app-ai-chat',
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, ReactiveFormsModule],
   templateUrl: './ai-chat.component.html',
   styleUrl: './ai-chat.component.scss',
   standalone: true
