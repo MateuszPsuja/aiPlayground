@@ -1,6 +1,7 @@
 .container {
-  background-color: #f5f5f5;
+  background-color: #0f0f1a;
   padding: 20px;
+  min-height: 100%;
 }
 
 .controls-container {
@@ -28,34 +29,44 @@
 .speech-input {
   flex: 1;
   padding: 12px 15px;
-  border: 1px solid #ccc;
+  border: 1px solid #333;
   border-radius: 4px 0 0 4px;
   font-size: 16px;
   outline: none;
-  transition: border-color 0.3s;
+  background-color: #1a1a2e;
+  color: #e0e0e0;
+  transition: border-color 0.3s, box-shadow 0.3s;
+
+  &::placeholder {
+    color: #666;
+  }
 
   &:focus {
-    border-color: #4a90e2;
-    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+    border-color: #6c63ff;
+    box-shadow: 0 0 0 2px rgba(108, 99, 255, 0.3);
   }
 }
 
 .speech-button {
-  padding: 12px 20px;
-  background-color: #4a90e2;
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #6c63ff, #4834d4);
   color: white;
   border: none;
   cursor: pointer;
   font-size: 16px;
-  transition: background-color 0.3s;
+  font-weight: 500;
+  transition: background 0.3s, transform 0.1s, box-shadow 0.3s;
   border-radius: 0 4px 4px 0;
+  box-shadow: 0 2px 8px rgba(108, 99, 255, 0.3);
 
   &:hover {
-    background-color: #3a7bc8;
+    background: linear-gradient(135deg, #7b73ff, #5a45e0);
+    box-shadow: 0 4px 12px rgba(108, 99, 255, 0.5);
   }
 
   &:active {
-    background-color: #2a6cb8;
+    transform: scale(0.98);
+    background: linear-gradient(135deg, #5a53e0, #3d28b0);
   }
 }
 

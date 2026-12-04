@@ -1,11 +1,17 @@
 <div class="container" style="height: auto; display: flex; flex-direction: column; justify-content: flex-start;">
   <div #rendererContainer style="width: 100%; height: 60vh; border-radius: 8px; overflow: hidden;"></div>
+  <div class="design-panel" style="margin-top: 15px; padding: 15px; background: #1a1a2e; border-radius: 8px; border: 1px solid #333;">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <button class="speech-button" style="flex: 1; min-width: 150px;" (click)="switchDesign('procedural')">Use procedural head</button>
+    </div>
+  </div>
+
   <div class="controls-container">
     <div class="speech-controls">
       <div class="input-group">
         <input
+          #speechInput
           type="text"
-          id="speechInput"
           class="speech-input"
           placeholder="Enter text for the face to speak..."
           (keyup.enter)="generateSpeech()">
