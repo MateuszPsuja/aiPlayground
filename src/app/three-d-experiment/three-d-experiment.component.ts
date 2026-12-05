@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 @Component({
   selector: 'app-three-d-experiment',
@@ -19,6 +20,7 @@ export class ThreeDExperimentComponent implements OnInit, OnDestroy {
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private renderer!: THREE.WebGLRenderer;
+  private controls!: OrbitControls;
   private clock = new THREE.Clock();
   private raf = 0;
 
@@ -53,6 +55,7 @@ export class ThreeDExperimentComponent implements OnInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('pointermove', this.onPointerMove);
+    this.controls?.dispose();
     this.renderer?.dispose();
     window.speechSynthesis?.cancel();
   }
@@ -73,6 +76,15 @@ export class ThreeDExperimentComponent implements OnInit, OnDestroy {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x000000, 0);
     el.appendChild(this.renderer.domElement);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.05;
+    this.controls.enableZoom = true;
+    this.controls.enablePan = true;
+    this.controls.autoRotate = false;
+    this.controls.minDistance = 3;
+    this.controls.maxDistance = 12;
 
     const ramp = new Uint8Array([110, 185, 255]);
     this.gradientMap = new THREE.DataTexture(ramp, ramp.length, 1, THREE.RedFormat);
@@ -249,6 +261,7 @@ export class ThreeDExperimentComponent implements OnInit, OnDestroy {
     this.leftHand.position.y = -0.25 + handWave;
     this.rightHand.position.y = -0.25 - handWave;
 
+    this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };
 
