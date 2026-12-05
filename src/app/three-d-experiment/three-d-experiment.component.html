@@ -1,20 +1,24 @@
-<div class="container" style="height: auto; display: flex; flex-direction: column; justify-content: flex-start;">
-  <div #rendererContainer style="width: 100%; height: 60vh; border-radius: 8px; overflow: hidden;"></div>
-  <div class="controls-container">
-    <div class="speech-controls">
-      <div class="input-group">
+<div class="stage">
+  <div class="glow"></div>
+  <div #rendererContainer class="renderer-container"></div>
+  <div class="hud">
+    <div class="bubble-card">
+      <h1 class="title">Say something! 👋</h1>
+      <div class="input-row">
         <input
           #speechInput
           type="text"
           class="speech-input"
-          placeholder="Enter text for the face to speak..."
-          (keyup.enter)="generateSpeech()">
-        <button class="speech-button" (click)="generateSpeech()">
-          <span class="button-text">Speak</span>
+          placeholder="Type a message..."
+          [(ngModel)]="textToSpeak"
+          (keyup.enter)="speak()"
+          autocomplete="off" />
+        <button class="speak-btn" (click)="speak()" [disabled]="!textToSpeak.trim() || isSpeaking">
+          <span>{{ isSpeaking ? '🎙️' : '✨' }}</span>
+          <span>{{ isSpeaking ? 'Talking...' : 'Speak' }}</span>
         </button>
       </div>
     </div>
   </div>
 </div>
-
 
