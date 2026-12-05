@@ -1,22 +1,86 @@
-<div class="calculator">
-  <div class="display" id="display">0</div>
-  <div class="buttons">
-    <button (click)="clear()">C</button>
-    <button (click)="append('7')">7</button>
-    <button (click)="append('8')">8</button>
-    <button (click)="append('9')">9</button>
-    <button (click)="operate('/')">/</button>
-    <button (click)="append('4')">4</button>
-    <button (click)="append('5')">5</button>
-    <button (click)="append('6')">6</button>
-    <button (click)="operate('*')">*</button>
-    <button (click)="append('1')">1</button>
-    <button (click)="append('2')">2</button>
-    <button (click)="append('3')">3</button>
-    <button (click)="operate('-')">-</button>
-    <button (click)="append('0')">0</button>
-    <button (click)="decimal()">.</button>
-    <button (click)="calculate()">=</button>
-    <button (click)="operate('+')">+</button>
+<div class="calculator-page">
+  <div class="calculator">
+    <div class="display" [class.has-error]="hasError">
+      {{ displayValue }}
+    </div>
+    <div class="buttons">
+      <button 
+        class="btn-clear" 
+        (click)="clear()"
+        aria-label="Clear">C</button>
+      
+      <button 
+        class="btn-number" 
+        (click)="append('7')"
+        aria-label="Seven">7</button>
+      <button 
+        class="btn-number" 
+        (click)="append('8')"
+        aria-label="Eight">8</button>
+      <button 
+        class="btn-number" 
+        (click)="append('9')"
+        aria-label="Nine">9</button>
+      
+      <button 
+        class="btn-operator" 
+        (click)="operate('/')"
+        aria-label="Divide">÷</button>
+      
+      <button 
+        class="btn-number" 
+        (click)="append('4')"
+        aria-label="Four">4</button>
+      <button 
+        class="btn-number" 
+        (click)="append('5')"
+        aria-label="Five">5</button>
+      <button 
+        class="btn-number" 
+        (click)="append('6')"
+        aria-label="Six">6</button>
+      
+      <button 
+        class="btn-operator" 
+        (click)="operate('*')"
+        aria-label="Multiply">×</button>
+      
+      <button 
+        class="btn-number" 
+        (click)="append('1')"
+        aria-label="One">1</button>
+      <button 
+        class="btn-number" 
+        (click)="append('2')"
+        aria-label="Two">2</button>
+      <button 
+        class="btn-number" 
+        (click)="append('3')"
+        aria-label="Three">3</button>
+      
+      <button 
+        class="btn-operator" 
+        (click)="operate('-')"
+        aria-label="Subtract">−</button>
+      
+      <button 
+        class="btn-number btn-zero" 
+        (click)="append('0')"
+        aria-label="Zero">0</button>
+      <button 
+        class="btn-decimal" 
+        (click)="decimal()"
+        aria-label="Decimal point">.</button>
+      
+      <button 
+        class="btn-equals" 
+        (click)="calculate()"
+        aria-label="Equals">=</button>
+      
+      <button 
+        class="btn-operator" 
+        (click)="operate('+')"
+        aria-label="Add">+</button>
+    </div>
   </div>
 </div>

@@ -1,28 +1,90 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { HostListener } from '@angular/core';
 
 @Component({
   selector: 'app-calculator',
   templateUrl: './calculator.component.html',
   styleUrls: ['./calculator.component.scss']
 })
-export class CalculatorComponent {
+export class CalculatorComponent implements OnInit, OnDestroy {
   private currentInput = '';
   private previousInput = '';
   private operator = '';
+  
+  displayValue = '0';
+  hasError = false;
+
+  ngOnInit() {
+    this.reset();
+  }
+
+  ngOnDestroy() {
+    // Cleanup if needed
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  handleKeyboardEvent(event: KeyboardEvent) {
+    const key = event.key;
+    
+    switch (key) {
+      case '0': case '1': case '2': case '3': case '4':
+      case '5': case '6': case '7': case '8': case '9':
+        this.append(key);
+        break;
+      case '.':
+        this.decimal();
+        break;
+      case '+':
+        this.operate('+');
+        break;
+      case '-':
+        this.operate('-');
+        break;
+      case '*':
+        this.operate('*');
+        break;
+      case '/':
+        event.preventDefault(); // Prevent browser search in Firefox
+        this.operate('/');
+        break;
+      case 'Enter':
+      case '=':
+        this.calculate();
+        break;
+      case 'Escape':
+      case 'c':
+      case 'C':
+        this.clear();
+        break;
+      case 'Backspace':
+        if (this.currentInput.length > 0) {
+          this.currentInput = this.currentInput.slice(0, -1);
+          this.updateDisplay();
+        } else if (this.previousInput !== '') {
+          this.operator = '';
+          this.previousInput = '';
+          this.updateDisplay();
+        }
+        break;
+    }
+  }
 
   clear() {
+    this.reset();
+  }
+
+  private reset() {
     this.currentInput = '';
     this.previousInput = '';
     this.operator = '';
-    const display = document.getElementById('display') as HTMLDivElement;
-display.innerText = '0';
+    this.hasError = false;
+    this.updateDisplay('0');
   }
 
   append(number: string) {
     if (this.currentInput.length < 12) {
       this.currentInput += number;
-      const display = document.getElementById('display') as HTMLDivElement;
-display.innerText = this.currentInput;
+      this.updateDisplay();
     }
   }
 
@@ -42,6 +104,7 @@ display.innerText = this.currentInput;
     this.operator = op;
     this.previousInput = this.currentInput;
     this.currentInput = '';
+    this.updateDisplay(this.previousInput + ' ' + op);
   }
 
   calculate() {
@@ -65,7 +128,11 @@ display.innerText = this.currentInput;
         if (current !== 0) {
           result = prev / current;
         } else {
-          alert('Division by zero is not allowed!');
+          this.hasError = true;
+          this.updateDisplay('Error');
+          setTimeout(() => {
+            this.reset();
+          }, 2000);
           return;
         }
         break;
@@ -76,8 +143,15 @@ display.innerText = this.currentInput;
     this.currentInput = result.toString();
     this.previousInput = '';
     this.operator = '';
+    this.hasError = false;
+    this.updateDisplay();
+  }
 
-    const display = document.getElementById('display') as HTMLDivElement;
-display.innerText = this.currentInput;
+  private updateDisplay(value?: string) {
+    if (value !== undefined) {
+      this.displayValue = value;
+    } else {
+      this.displayValue = this.currentInput || '0';
+    }
   }
 }
