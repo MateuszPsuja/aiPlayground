@@ -1,6 +1,6 @@
 import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, HostListener } from '@angular/core';
 import * as THREE from 'three';
-import { OrbitControls, GLTFLoader } from 'three-stdlib';
+import { OrbitControls, RGBELoader } from 'three-stdlib';
 
 interface EyeInfo {
   mesh: THREE.Mesh;
@@ -27,7 +27,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
   @ViewChild('speechInput', { static: false })
   speechInput!: ElementRef<HTMLInputElement>;
 
-  // Design mode state
+  // Design mode state (default to the procedural head, which we built ourselves)
   designMode: DesignMode = 'procedural';
   skinColor = '#f0e1d9';
   hairColor = '#1a1a1a';
@@ -62,11 +62,11 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
   private isSpeaking = false;
   private mouthOpenValue = 0;
   private targetMouthOpen = 0;
+  private lastTargetMouthOpen = 0;
   private controls!: OrbitControls;
   private headRestRotation: THREE.Euler = new THREE.Euler(0, 0, 0);
   private lastFaceTime = 0;
   private speakingStartTime = 0;
-  private customHeadPath = '/assets/models/LeePerrySmith.glb';
 
   // Store procedural materials for live color updates
   private proceduralMaterials: {
@@ -192,6 +192,19 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     bottomFill.position.set(0, -1, 2);
     this.scene.add(bottomFill);
 
+    // HDR environment for realistic ambient lighting & reflections
+    const hdrLoader = new RGBELoader();
+    hdrLoader.load(
+      'https://hdrihaven.com/download/hdri/softroom/softroom.hdr',
+      (texture) => {
+        texture.mapping = THREE.EquirectangularReflectionMapping;
+        this.scene.environment = texture;
+        // Keep the current background colour; the environment adds indirect light
+      },
+      undefined,
+      (err) => console.error('Failed to load HDRI environment:', err)
+    );
+
     const controls = new OrbitControls(this.camera, this.renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
@@ -203,7 +216,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     controls.minPolarAngle = Math.PI * 0.2;
     this.controls = controls;
 
-    this.loadHeadModel();
+    this.createProceduralHead();
   }
 
   private createProceduralHead(): void {
@@ -227,63 +240,73 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(this.eyeColor), roughness: 0.1, metalness: 0.0 });
     const pupilMat = new THREE.MeshStandardMaterial({ color: 0x14100a, roughness: 0.1, metalness: 0.2 });
 
-    // Main head: cartoon round head (slightly taller than deep)
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), skinMat);
-    head.scale.set(1, 1.1, 0.9);
+    // Main head: organic face shape using an icosahedron for smoother contours
+    const headGeom = new THREE.IcosahedronGeometry(0.5, 1); // 1 subdivision gives ~20 faces
+    // Scale to slightly longer Z and taller Y for a natural face silhouette
+    headGeom.scale(1, 1.15, 0.95);
+    const head = new THREE.Mesh(headGeom, skinMat);
     head.position.set(0, 1.2, 0);
     head.castShadow = true;
+    head.userData['skin'] = true;
     this.headGroup.add(head);
 
-    // Cheeks (left/right) for fullness
+    // Cheeks: subtle rounded forms for facial fullness
     [-1, 1].forEach(side => {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), skinMat);
-      cheek.position.set(side * 0.38, 1.2, 0.1);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), skinMat);
+      cheek.scale.set(1, 0.8, 0.7);
+      cheek.position.set(side * 0.3, 1.2, 0.25);
       cheek.castShadow = true;
+      cheek.userData['skin'] = true;
       this.headGroup.add(cheek);
       if (side < 0) { this.leftCheekMesh = cheek; } else { this.rightCheekMesh = cheek; }
     });
 
-    // Eyes (big cartoon white circles with dark pupils)
+    // Eyes: realistic oval white spheres with dark pupils
     [-1, 1].forEach(side => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 24), eyeWhiteMat);
-      eye.scale.set(1.2, 0.7, 0.4);
-      eye.position.set(side * 0.2, 1.5, 0.42);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), eyeWhiteMat);
+      eye.scale.set(1.3, 0.9, 0.5);
+      eye.position.set(side * 0.22, 1.45, 0.48);
       eye.castShadow = true;
       this.headGroup.add(eye);
       this.eyeMeshes.push(this.createEyeInfo(eye));
 
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), pupilMat);
-      pupil.position.set(side * 0.2, 1.5, 0.56);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), pupilMat);
+      pupil.position.set(side * 0.22, 1.45, 0.6);
       pupil.castShadow = true;
       this.headGroup.add(pupil);
     });
 
-    // Nose: small cone pointing forward (+Z)
-    const noseGeom = new THREE.ConeGeometry(0.1, 0.2, 8);
+    // Nose: slightly prominent nose with a rounded tip
+    const noseGeom = new THREE.ConeGeometry(0.12, 0.3, 12);
     noseGeom.rotateX(Math.PI / 2);
     const nose = new THREE.Mesh(noseGeom, skinMat);
-    nose.position.set(0, 1.35, 0.42);
+    nose.position.set(0, 1.38, 0.48);
     nose.castShadow = true;
+    nose.userData['skin'] = true;
     this.headGroup.add(nose);
     this.noseMesh = nose;
 
-    // Mouth rings (front-facing tori around the mouth area)
-    this.lipTopMesh = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.08, 12, 24), lipMat);
-    this.lipTopMesh.position.set(0, 1.15, 0.45);
-    this.lipTopMesh.rotation.y = Math.PI / 2;
+    // Mouth: fuller lip torus shapes around the mouth area
+    this.lipTopMesh = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 16, 32), lipMat);
+    this.lipTopMesh.position.set(0, 0.95, 0.55);
+    this.lipTopMesh.rotation.z = Math.PI / 2;
     this.lipTopMesh.castShadow = true;
+    this.lipTopMesh.userData['lip'] = true;
     this.headGroup.add(this.lipTopMesh);
-    this.lipBottomMesh = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.08, 12, 24), lipMat);
-    this.lipBottomMesh.position.set(0, 1.05, 0.48);
-    this.lipBottomMesh.rotation.y = Math.PI / 2;
+    this.lipBottomMesh = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.09, 16, 32), lipMat);
+    this.lipBottomMesh.position.set(0, 0.88, 0.58);
+    this.lipBottomMesh.rotation.z = Math.PI / 2;
     this.lipBottomMesh.castShadow = true;
+    this.lipBottomMesh.userData['lip'] = true;
     this.headGroup.add(this.lipBottomMesh);
-    this.lipRestY = 1.15;
+    this.lipRestY = 0.95;
 
     // Jaw (lower face) for open/close animation
     const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), skinMat);
-    jaw.position.set(0, 1.0, 0.15);
+    jaw.scale.set(1.1, 0.7, 0.9);
+    jaw.position.set(0, 0.95, 0.2);
     jaw.castShadow = true;
+    jaw.userData['skin'] = true;
     this.headGroup.add(jaw);
     this.jawMesh = jaw;
     this.jawRestY = jaw.position.y;
@@ -291,20 +314,22 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
 
     // Ears (left/right)
     [-1, 1].forEach(side => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), skinMat);
-      ear.position.set(side * 0.5, 1.2, 0);
-      ear.scale.set(0.8, 1.1, 0.6);
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), skinMat);
+      ear.position.set(side * 0.52, 1.18, -0.05);
+      ear.scale.set(0.7, 1.2, 0.5);
       ear.castShadow = true;
+      ear.userData['skin'] = true;
       this.headGroup.add(ear);
       if (side < 0) { this.leftEarMesh = ear; } else { this.rightEarMesh = ear; }
     });
 
     // Hair (top torus arc) if enabled
     if (this.showHair) {
-      const hair = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.16, 12, 32, Math.PI), hairMat);
-      hair.position.set(0, 1.85, 0);
+      const hair = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.18, 16, 32, Math.PI), hairMat);
+      hair.position.set(0, 1.9, 0);
       hair.rotation.x = -Math.PI / 2;
       hair.castShadow = true;
+      hair.userData['hair'] = true;
       this.headGroup.add(hair);
       this.hairMesh = hair;
     }
@@ -330,165 +355,6 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.scene.add(this.headGroup);
   }
 
-  private loadHeadModel(): void {
-    if (this.designMode === 'procedural') {
-      this.createProceduralHead();
-      return;
-    }
-
-    const loader = new GLTFLoader();
-    loader.load(
-      this.customHeadPath,
-      (gltf) => {
-        this.headGroup = gltf.scene;
-
-        this.jawMesh = null;
-        this.eyeMeshes = [];
-        // Traverse nodes (not just meshes) because GLB node names are on objects,
-        // while meshes are often anonymous. Grouped parts live under grp_eyeLeft/grp_eyeRight.
-        let jawNode: THREE.Object3D | null = null;
-        let eyeLeftNode: THREE.Object3D | null = null;
-        let eyeRightNode: THREE.Object3D | null = null;
-        let lipTopNode: THREE.Object3D | null = null;
-        let lipBottomNode: THREE.Object3D | null = null;
-        let hairNode: THREE.Object3D | null = null;
-        let leftEarNode: THREE.Object3D | null = null;
-        let rightEarNode: THREE.Object3D | null = null;
-        let cheekLeftNode: THREE.Object3D | null = null;
-        let cheekRightNode: THREE.Object3D | null = null;
-        let noseNode: THREE.Object3D | null = null;
-        const eyeMeshBySide: Map<string, THREE.Mesh[]> = new Map();
-
-        this.headGroup.traverse((child: THREE.Object3D) => {
-          const name = (child.name || '').toLowerCase();
-
-          // Jaw equivalent: teeth mesh or jaw node
-          if (name.includes('jaw') || name.includes('teeth')) {
-            jawNode = child;
-          }
-
-          // Eye nodes: direct eye names or grp_eye* groups
-          if (name.includes('eyeleft') || name === 'grp_eyeleft') {
-            eyeLeftNode = child;
-          }
-          if (name.includes('eyeright') || name === 'grp_eyeright') {
-            eyeRightNode = child;
-          }
-
-          // Lip nodes
-          if (name.includes('lipupper') || name.includes('lips_top') || name.includes('lip_top')) {
-            lipTopNode = child;
-          }
-          if (name.includes('liplower') || name.includes('lips_bottom') || name.includes('lip_bottom')) {
-            lipBottomNode = child;
-          }
-
-          // Hair node
-          if (name.includes('hair')) {
-            hairNode = child;
-          }
-
-          // Ear nodes
-          if (name.includes('earleft') || name.includes('left_ear') || name === 'ear_l') {
-            leftEarNode = child;
-          }
-          if (name.includes('earright') || name.includes('right_ear') || name === 'ear_r') {
-            rightEarNode = child;
-          }
-
-          // Cheek nodes
-          if (name.includes('cheekleft') || name.includes('left_cheek')) {
-            cheekLeftNode = child;
-          }
-          if (name.includes('cheekright') || name.includes('right_cheek')) {
-            cheekRightNode = child;
-          }
-
-          // Nose node
-          if (name.includes('nose')) {
-            noseNode = child;
-          }
-
-          if (child instanceof THREE.Mesh) {
-            const meshName = child.name.toLowerCase();
-            if (meshName.includes('eye') || meshName.includes('eyelid') || meshName.includes('cornea')) {
-              const side = meshName.includes('left') || meshName.includes('l_') ? 'left'
-                : meshName.includes('right') || meshName.includes('r_') ? 'right' : 'unknown';
-              const arr = eyeMeshBySide.get(side) ?? [];
-              arr.push(child);
-              eyeMeshBySide.set(side, arr);
-            }
-          }
-        });
-
-        // Build eye info list from node-assigned groups first, falling back to mesh names
-        const collectEyesFromNode = (node: THREE.Object3D | null, side: string) => {
-          if (!node) return;
-          node.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
-              this.eyeMeshes.push(this.createEyeInfo(child));
-            }
-          });
-        };
-        collectEyesFromNode(eyeLeftNode, 'left');
-        collectEyesFromNode(eyeRightNode, 'right');
-
-        // If no eyes found via nodes, fall back to mesh-name collection
-        if (this.eyeMeshes.length === 0) {
-          eyeMeshBySide.forEach((meshes) => {
-            meshes.forEach((m) => {
-              this.eyeMeshes.push(this.createEyeInfo(m));
-            });
-          });
-        }
-
-        // Resolve the first mesh descendant of a node (teeth/lips/hair/ears are
-        // typically Object3D wrappers around an anonymous mesh).
-        const resolveFirstMesh = (node: THREE.Object3D | null): THREE.Mesh | null => {
-          if (!node) { return null; }
-          let found: THREE.Mesh | null = null;
-          node.traverse((c: THREE.Object3D) => {
-            if (!found && c instanceof THREE.Mesh) { found = c; }
-          });
-          return found;
-        };
-
-        this.jawMesh = resolveFirstMesh(jawNode);
-        this.lipTopMesh = resolveFirstMesh(lipTopNode);
-        this.lipBottomMesh = resolveFirstMesh(lipBottomNode);
-        this.hairMesh = resolveFirstMesh(hairNode);
-        this.leftEarMesh = resolveFirstMesh(leftEarNode);
-        this.rightEarMesh = resolveFirstMesh(rightEarNode);
-        this.leftCheekMesh = resolveFirstMesh(cheekLeftNode);
-        this.rightCheekMesh = resolveFirstMesh(cheekRightNode);
-        this.noseMesh = resolveFirstMesh(noseNode);
-
-        const box = new THREE.Box3().setFromObject(this.headGroup);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const scale = 1.2 / maxDim;
-        this.headGroup.scale.setScalar(scale);
-        this.headGroup.position.sub(center.multiplyScalar(scale));
-        this.headGroup.position.y += 0.3;
-
-        if (this.lipTopMesh) {
-          this.lipRestY = this.lipTopMesh.position.y;
-        }
-
-        this.headRestRotation = this.headGroup.rotation.clone();
-        this.lastFaceTime = performance.now();
-
-        this.scene.add(this.headGroup);
-      },
-      undefined,
-      (error) => {
-        console.error('Failed to load head model:', error);
-        this.createFallbackHead();
-      }
-    );
-  }
-
   private createFallbackHead(): void {
     this.headGroup = new THREE.Group();
 
@@ -507,6 +373,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     const head = new THREE.Mesh(headGeom, skinMat);
     head.position.set(0, 1.2, 0);
     head.castShadow = true;
+    head.userData['skin'] = true;
     this.headGroup.add(head);
 
     // Cheeks: two small side spheres for natural face fullness
@@ -517,6 +384,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     );
     this.leftCheekMesh.position.set(-0.35, 1.15, 0.15);
     this.leftCheekMesh.castShadow = true;
+    this.leftCheekMesh.userData['skin'] = true;
     this.headGroup.add(this.leftCheekMesh);
 
     this.rightCheekMesh = new THREE.Mesh(
@@ -525,6 +393,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     );
     this.rightCheekMesh.position.set(0.35, 1.15, 0.15);
     this.rightCheekMesh.castShadow = true;
+    this.rightCheekMesh.userData['skin'] = true;
     this.headGroup.add(this.rightCheekMesh);
 
     // Nose: small cone between the eyes, pointing forward
@@ -533,6 +402,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.noseMesh = new THREE.Mesh(noseGeom, skinMat);
     this.noseMesh.position.set(0, 1.2, 0.25); // extends forward from face
     this.noseMesh.castShadow = true;
+    this.noseMesh.userData['skin'] = true;
     this.headGroup.add(this.noseMesh);
 
     // Jaw (lower face): separate from head for opening motion
@@ -541,6 +411,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.jawMesh = new THREE.Mesh(jawGeom, teethMat);
     this.jawMesh.position.set(0, 0.9, 0.15); // slightly forward
     this.jawMesh.castShadow = true;
+    this.jawMesh.userData['skin'] = true;
     this.headGroup.add(this.jawMesh);
     this.jawRestY = this.jawMesh.position.y;
     this.jawRestZ = this.jawMesh.position.z;
@@ -555,12 +426,14 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.leftEarMesh.position.set(-0.48, 1.2, 0);
     this.leftEarMesh.scale.set(0.8, 1.1, 0.6);
     this.leftEarMesh.castShadow = true;
+    this.leftEarMesh.userData['skin'] = true;
     this.headGroup.add(this.leftEarMesh);
 
     this.rightEarMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), earMat);
     this.rightEarMesh.position.set(0.48, 1.2, 0);
     this.rightEarMesh.scale.set(0.8, 1.1, 0.6);
     this.rightEarMesh.castShadow = true;
+    this.rightEarMesh.userData['skin'] = true;
     this.headGroup.add(this.rightEarMesh);
 
     // Hair: a torus ring on top of the head
@@ -573,6 +446,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.hairMesh.position.set(0, 1.75, 0);
     this.hairMesh.rotation.x = -Math.PI / 2;
     this.hairMesh.castShadow = true;
+    this.hairMesh.userData['hair'] = true;
     this.headGroup.add(this.hairMesh);
 
     // Lips: two torus shapes around the mouth area
@@ -585,12 +459,14 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     this.lipTopMesh.position.set(0, 0.85, 0.38);
     this.lipTopMesh.rotation.z = Math.PI / 2;
     this.lipTopMesh.castShadow = true;
+    this.lipTopMesh.userData['lip'] = true;
     this.headGroup.add(this.lipTopMesh);
 
     this.lipBottomMesh = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.09, 12, 24), lipMat);
     this.lipBottomMesh.position.set(0, 0.75, 0.42);
     this.lipBottomMesh.rotation.z = Math.PI / 2;
     this.lipBottomMesh.castShadow = true;
+    this.lipBottomMesh.userData['lip'] = true;
     this.headGroup.add(this.lipBottomMesh);
 
     this.lipRestY = 0.85;
@@ -805,25 +681,6 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
     return 1 - Math.pow(1 - clamped, 3);
   }
 
-  public switchDesign(mode: DesignMode): void {
-    if (mode === this.designMode) return;
-    this.designMode = mode;
-    // Dispose existing head meshes/materials before recreating
-    if (this.headGroup) {
-      this.headGroup.children.forEach(child => {
-        if (child instanceof THREE.Mesh) {
-          if (child.geometry) child.geometry.dispose();
-          if (child.material) child.material.dispose();
-        }
-      });
-    }
-    if (mode === 'procedural') {
-      this.createProceduralHead();
-    } else {
-      this.loadHeadModel();
-    }
-  }
-
   private animate(): void {
     this.animationId = requestAnimationFrame(() => this.animate());
     const now = performance.now();
@@ -942,6 +799,7 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
       this.isSpeaking = true;
       this.speakingStartTime = performance.now();
       this.targetMouthOpen = this.getPhonemeShape(speechInput, 0);
+      this.lastTargetMouthOpen = this.targetMouthOpen;
 
       const utterance = new SpeechSynthesisUtterance(speechInput);
       utterance.rate = 1;
@@ -951,16 +809,19 @@ export class ThreeDExperimentComponent implements AfterViewInit, OnDestroy {
       utterance.onboundary = (event) => {
         if (event.name === 'word' || event.name === 'phoneme') {
           this.targetMouthOpen = this.getPhonemeShape(speechInput, event.charIndex);
+          this.lastTargetMouthOpen = this.targetMouthOpen;
         }
       };
 
       utterance.onend = () => {
         this.isSpeaking = false;
+        this.manualJawOpen = this.lastTargetMouthOpen;
         this.targetMouthOpen = 0;
       };
 
       utterance.onerror = () => {
         this.isSpeaking = false;
+        this.manualJawOpen = this.lastTargetMouthOpen;
         this.targetMouthOpen = 0;
       };
 
