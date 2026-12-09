@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -34,6 +34,7 @@ interface FetchedPrice {
   standalone: true,
   imports: [CommonModule, FormsModule, BaseChartDirective],
   templateUrl: './report-calc.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './report-calc.component.scss'
 })
 export class ReportCalcComponent implements OnInit {

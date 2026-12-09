@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
   standalone: true,
   imports: [FormsModule],
   templateUrl: './three-d-experiment.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './three-d-experiment.component.scss',
 })
 export class ThreeDExperimentComponent implements OnInit, OnDestroy {

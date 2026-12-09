@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
@@ -28,6 +28,7 @@ interface CandlestickPoint {
   templateUrl: './experiment.component.html',
   styleUrls: ['./experiment.component.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, BaseChartDirective]
 })
 export class ExperimentComponent implements OnInit {

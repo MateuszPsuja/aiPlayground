@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, AfterViewInit, ViewChild, HostListener, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, ElementRef, OnDestroy, AfterViewInit, ViewChild, HostListener, inject, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EarthTexturesService } from './earth-textures.service';
@@ -10,6 +10,7 @@ import { EarthCitiesLayer, EarthCity } from './earth-cities';
   templateUrl: './earth.component.html',
   styleUrls: ['./earth.component.scss'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: []
 })
 export class EarthComponent implements AfterViewInit, OnDestroy {

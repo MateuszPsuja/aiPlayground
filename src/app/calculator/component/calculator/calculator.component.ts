@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { HostListener } from '@angular/core';
 
 @Component({
   selector: 'app-calculator',
   templateUrl: './calculator.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./calculator.component.scss']
 })
 export class CalculatorComponent implements OnInit {

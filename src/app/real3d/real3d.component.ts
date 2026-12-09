@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 
 import * as THREE from 'three';
 import { FaceTrackingService, FaceDetectionWithLandmarksAndExpressions } from '../services/face-tracking.service';
@@ -8,6 +8,7 @@ import { FaceTrackingService, FaceDetectionWithLandmarksAndExpressions } from '.
   standalone: true,
   imports: [],
   templateUrl: './real3d.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./real3d.component.scss']
 })
 export class Real3DComponent implements OnInit, OnDestroy {

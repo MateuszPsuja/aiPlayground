@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
@@ -37,6 +37,7 @@ interface LetterMesh {
   standalone: true,
   imports: [FormsModule],
   templateUrl: './text-generator.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './text-generator.component.scss',
 })
 export class TextGeneratorComponent implements OnInit, OnDestroy {
