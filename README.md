@@ -2,6 +2,8 @@
 
 Interactive experiments in 3D, finance, and utilities — a collection of browser-based playgrounds built with Angular, Three.js, and Chart.js.
 
+**Live demo:** [https://mateuszpsuja.github.io/aiPlayground/](https://mateuszpsuja.github.io/aiPlayground/)
+
 ![AiPlayground home](docs/home-hero.png)
 
 ## Features
@@ -35,7 +37,7 @@ Interactive experiments in 3D, finance, and utilities — a collection of browse
 
 ## Tech stack
 
-- Angular 19 (standalone components, lazy-loaded routes)
+- Angular 22 (standalone components, lazy-loaded routes)
 - Three.js (+ three-stdlib, three-csg-ts) for WebGL scenes
 - face-api.js for webcam face tracking
 - Chart.js + ng2-charts for market charts
@@ -44,7 +46,7 @@ Interactive experiments in 3D, finance, and utilities — a collection of browse
 
 ## Getting started
 
-Prerequisites: Node.js 18.19+ / 20.11+ / 22+ and npm.
+Prerequisites: Node.js 22.22.3+ / 24.15+ / 26+ and npm.
 
 ```bash
 npm install
@@ -70,3 +72,4 @@ npm run lint    # ESLint (angular-eslint)
 
 - 3D pages require WebGL; Real 3D requires webcam permission.
 - Market data is fetched from public Yahoo/Nasdaq endpoints through the dev proxy.
+- The static GitHub Pages build has no dev proxy, so Yahoo/Nasdaq market data (the Stocks Experiment page and the Gold Calculator fallback) is unavailable there; run locally for full finance functionality.
