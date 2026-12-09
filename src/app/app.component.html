@@ -1,29 +1,62 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
 <header class="app-header">
     <div class="header-container">
-        <div class="logo">
+        <a class="logo" routerLink="/home" aria-label="AiPlayground home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3.2 20 7.6v8.8L12 20.8 4 16.4V7.6l8-4.4Z" />
+                    <path d="m4 7.6 8 4.4 8-4.4M12 12v8.8" />
+                </svg>
+            </span>
             <h1>{{ title }}</h1>
-        </div>
-        <button class="mobile-menu-toggle" (click)="toggleMobileMenu()">
+        </a>
+
+        <button class="mobile-menu-toggle" type="button" (click)="toggleMobileMenu()" aria-label="Toggle navigation menu"
+            [attr.aria-expanded]="mobileMenuOpen">
             <span></span>
             <span></span>
             <span></span>
         </button>
-        <nav [class.mobile-open]="mobileMenuOpen">
-            <ul>
-                <li><a routerLink="/home" routerLinkActive="active">Home</a></li>
-                <li><a routerLink="/earth" routerLinkActive="active">Earth</a></li>
-                <li><a routerLink="/three-d-experiment" routerLinkActive="active">3D Experiment</a></li>
-                <li><a routerLink="/fractals" routerLinkActive="active">Fractals</a></li>
-                <li><a routerLink="/calculator" routerLinkActive="active">Calculator</a></li>
-                <li><a routerLink="/reportCalc" routerLinkActive="active">Report Calculator</a></li>
-                <li><a routerLink="/experiment" routerLinkActive="active">Experiment</a></li>
-                <li><a routerLink="/real3d" routerLinkActive="active">Real 3D</a></li>
-                <li><a routerLink="/text-generator" routerLinkActive="active">3D Text</a></li>
+        <nav [class.mobile-open]="mobileMenuOpen" aria-label="Primary">
+            <ul class="nav-list">
+                <li><a routerLink="/home" routerLinkActive="active" (click)="closeMenus()">Home</a></li>
+
+                @for (group of navGroups; track group.id) {
+                    <li class="nav-group" [class.group-active]="isGroupActive(group)"
+                        [class.dropdown-open]="isGroupOpen(group.id)">
+                        <button type="button" class="group-toggle" (click)="toggleGroup(group.id); $event.stopPropagation()"
+                            [attr.aria-expanded]="isGroupOpen(group.id)" aria-haspopup="true">
+                            <svg class="group-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"
+                                aria-hidden="true">
+                                <path [attr.d]="group.icon" />
+                            </svg>
+                            <span class="group-label">{{ group.label }}</span>
+                            <svg class="chevron" viewBox="0 0 24 24" width="12" height="12" fill="none"
+                                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </button>
+
+                        @if (isGroupOpen(group.id)) {
+                            <ul class="nav-dropdown" role="menu" [attr.aria-label]="group.label">
+                                @for (item of group.items; track item.path) {
+                                    <li role="none">
+                                        <a role="menuitem" [routerLink]="item.path" routerLinkActive="active"
+                                            (click)="closeMenus()">{{ item.label }}</a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
             </ul>
         </nav>
     </div>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
     <router-outlet />
 </main>

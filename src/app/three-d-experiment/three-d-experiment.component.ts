@@ -200,7 +200,7 @@ export class ThreeDExperimentComponent implements OnInit, OnDestroy {
     });
   }
 
-  private speak(): void {
+  speak(): void {
     if (!this.textToSpeak.trim()) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(this.textToSpeak);
