@@ -40,3 +40,10 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Dev artifacts (debug screenshots, agent/MCP tooling)
+/*.png
+/.playwright-mcp/
+/.kilo/
+/cline_mcp_settings.json
+/.angulardoc.json

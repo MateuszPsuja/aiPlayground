@@ -1,59 +1,72 @@
 # AiPlayground
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.0.6.
+Interactive experiments in 3D, finance, and utilities — a collection of browser-based playgrounds built with Angular, Three.js, and Chart.js.
 
-## Development server
+![AiPlayground home](docs/home-hero.png)
 
-To start a local development server, run:
+## Features
 
-```bash
-ng serve
-```
+### 3D & Visuals
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+| Page | Route | Description |
+| --- | --- | --- |
+| Earth | `/earth` | Real-time 3D globe with NASA/ESA imagery, clouds, night lights, atmosphere shader, traffic (planes, satellites, ships), and a biggest-cities layer with waving flags |
+| 3D Experiment | `/three-d-experiment` | A 3D creature that speaks the text you type via speech synthesis |
+| Real 3D | `/real3d` | Webcam face tracking drives a fully interactive 3D scene |
+| Fractals | `/fractals` | Mandelbrot and Julia sets with smooth zooming, rendered in a Web Worker |
+| 3D Text Generator | `/text-generator` | Extruded 3D text with procedural textures and animation effects |
 
-## Code scaffolding
+### Finance
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Page | Route | Description |
+| --- | --- | --- |
+| Stocks Experiment | `/experiment` | Candlestick and multi-line charts for market data (Yahoo/Nasdaq) |
+| Gold Calculator | `/reportCalc` | Compare gold purchases against live spot prices |
 
-```bash
-ng generate component component-name
-```
+### Utilities
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+| Page | Route | Description |
+| --- | --- | --- |
+| Calculator | `/calculator` | A quick, no-frills everyday calculator |
 
-```bash
-ng generate --help
-```
+![Earth visualization](docs/earth.png)
 
-## Building
+![Gold Calculator](docs/gold-calculator.png)
 
-To build the project run:
+## Tech stack
 
-```bash
-ng build
-```
+- Angular 19 (standalone components, lazy-loaded routes)
+- Three.js (+ three-stdlib, three-csg-ts) for WebGL scenes
+- face-api.js for webcam face tracking
+- Chart.js + ng2-charts for market charts
+- Bootstrap 5 + SCSS
+- Web Workers for fractal rendering
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Getting started
 
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+Prerequisites: Node.js 18.19+ / 20.11+ / 22+ and npm.
 
 ```bash
-ng e2e
+npm install
+npm start
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Open `http://localhost:4200`. The dev server already proxies `/api/yahoo` and `/api/nasdaq` (see `proxy.conf.json`), so the finance pages work out of the box. Gold prices come from gold-api.com.
 
-## Additional Resources
+### Build
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+```bash
+npm run build   # output in dist/ai-playground
+```
+
+### Tests & lint
+
+```bash
+npm test        # Karma + Jasmine
+npm run lint    # ESLint (angular-eslint)
+```
+
+## Notes
+
+- 3D pages require WebGL; Real 3D requires webcam permission.
+- Market data is fetched from public Yahoo/Nasdaq endpoints through the dev proxy.
