@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EarthTexturesService } from './earth-textures.service';
 import { EarthTraffic } from './earth-traffic';
+import { EarthCitiesLayer, EarthCity } from './earth-cities';
 
 @Component({
   selector: 'app-earth',
@@ -17,12 +18,17 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
   title = 'Earth Visualization';
   isLoading = true;
   isRotating = true;
+  rotationSpeed = 1;
   showClouds = true;
   showNightLights = true;
   showPlanes = true;
   showSatellites = true;
   showShips = true;
+  showCities = true;
   hasNightLights = false;
+  hoveredCity: EarthCity | null = null;
+  tooltipX = 0;
+  tooltipY = 0;
 
   private texturesService = inject(EarthTexturesService);
   private cdr = inject(ChangeDetectorRef);
@@ -36,6 +42,10 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
   private starField!: THREE.Points;
   private nightLightsMesh!: THREE.Mesh;
   private traffic?: EarthTraffic;
+  private cities?: EarthCitiesLayer;
+  private cityRaycaster = new THREE.Raycaster();
+  private pointerNdc = new THREE.Vector2();
+  private pointerInside = false;
 
   ngAfterViewInit(): void {
     setTimeout(() => {
@@ -278,6 +288,9 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
 
     this.traffic = new EarthTraffic(this.scene, this.earth);
     this.traffic.build();
+
+    this.cities = new EarthCitiesLayer(this.earth);
+    this.cities.build();
   }
 
   private createStarField(): void {
@@ -374,11 +387,13 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     this.animationId = requestAnimationFrame(() => this.animate());
 
     if (this.isRotating) {
-      this.earth.rotation.y += 0.002;
-      this.cloudMesh.rotation.y += 0.0008;
+      this.earth.rotation.y += 0.002 * this.rotationSpeed;
+      this.cloudMesh.rotation.y += 0.0008 * this.rotationSpeed;
     }
 
     this.traffic?.update();
+    this.cities?.update();
+    this.updateCityHover();
 
     if (this.starField) {
       this.starField.rotation.y += 0.0001;
@@ -388,8 +403,68 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     this.renderer.render(this.scene, this.camera);
   }
 
+  @HostListener('pointermove', ['$event'])
+  onPointerMove(event: PointerEvent): void {
+    const canvas = this.canvasRef?.nativeElement;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    this.pointerInside = true;
+    this.pointerNdc.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+
+    const parent = canvas.parentElement;
+    const width = parent?.clientWidth ?? rect.width;
+    const height = parent?.clientHeight ?? rect.height;
+    this.tooltipX = Math.max(8, Math.min(event.clientX - rect.left + 14, width - 180));
+    this.tooltipY = Math.max(8, Math.min(event.clientY - rect.top + 14, height - 70));
+  }
+
+  @HostListener('pointerleave')
+  onPointerLeave(): void {
+    this.pointerInside = false;
+  }
+
+  private updateCityHover(): void {
+    if (!this.cities || !this.showCities || !this.pointerInside) {
+      if (this.hoveredCity) {
+        this.hoveredCity = null;
+        this.cdr.markForCheck();
+      }
+      return;
+    }
+
+    this.cityRaycaster.setFromCamera(this.pointerNdc, this.camera);
+    const hits = this.cityRaycaster.intersectObjects(this.cities.getPickables(), false);
+
+    let city: EarthCity | null = null;
+    if (hits.length > 0) {
+      const earthHits = this.cityRaycaster.intersectObject(this.earth, false);
+      if (earthHits.length === 0 || earthHits[0].distance > hits[0].distance + 0.001) {
+        city = this.cities.getCity(hits[0].object) ?? null;
+      }
+    }
+
+    const changed = city !== this.hoveredCity;
+    this.hoveredCity = city;
+    if (changed) {
+      this.cdr.markForCheck();
+    }
+
+    const canvas = this.canvasRef?.nativeElement;
+    if (canvas) {
+      canvas.style.cursor = city ? 'pointer' : '';
+    }
+  }
+
   toggleRotation(): void {
     this.isRotating = !this.isRotating;
+  }
+
+  setRotationSpeed(event: Event): void {
+    this.rotationSpeed = Number((event.target as HTMLInputElement).value);
   }
 
   toggleClouds(): void {
@@ -424,6 +499,14 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     this.traffic?.setVisible('ships', this.showShips);
   }
 
+  toggleCities(): void {
+    this.showCities = !this.showCities;
+    this.cities?.setVisible(this.showCities);
+    if (!this.showCities && this.hoveredCity) {
+      this.hoveredCity = null;
+    }
+  }
+
   resetView(): void {
     this.camera.position.set(0, 0, 10);
     this.camera.lookAt(0, 0, 0);
@@ -436,6 +519,7 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     }
 
     this.traffic?.dispose();
+    this.cities?.dispose();
 
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {

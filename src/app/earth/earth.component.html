@@ -34,6 +34,12 @@
             <span class="hud-btn-label">Reset view</span>
           </button>
         </div>
+        <div class="speed-row">
+          <label class="speed-label" for="earth-speed">Rotation speed</label>
+          <input id="earth-speed" type="range" min="0" max="5" step="0.1"
+                 [value]="rotationSpeed" (input)="setRotationSpeed($event)" />
+          <span class="speed-value">{{ rotationSpeed.toFixed(1) }}&times;</span>
+        </div>
       </section>
 
       <section class="hud-card" aria-labelledby="earth-layers-heading">
@@ -54,6 +60,13 @@
             </button>
           </div>
         }
+        <div class="switch-row">
+          <span class="switch-name" id="earth-cities-name">Cities</span>
+          <button type="button" role="switch" class="switch" [attr.aria-checked]="showCities"
+                  aria-labelledby="earth-cities-name" (click)="toggleCities()">
+            <span class="switch-knob" aria-hidden="true"></span>
+          </button>
+        </div>
       </section>
 
       <section class="hud-card" aria-labelledby="earth-traffic-heading">
@@ -125,6 +138,7 @@
           <span class="chip">City lights on the night side</span>
           <span class="chip">Atmosphere glow shader</span>
           <span class="chip">Air, sea &amp; orbital traffic</span>
+          <span class="chip">Biggest cities with country flags</span>
           <span class="chip">Interactive orbit controls</span>
         </div>
       </section>
@@ -138,6 +152,13 @@
         </div>
       }
       <canvas #earthCanvas></canvas>
+      @if (hoveredCity) {
+        <div class="city-tooltip" [style.left.px]="tooltipX" [style.top.px]="tooltipY">
+          <span class="city-tooltip-name">{{ hoveredCity.name }}</span>
+          <span class="city-tooltip-country">{{ hoveredCity.country }}</span>
+          <span class="city-tooltip-pop">Population &asymp; {{ hoveredCity.populationM }}M</span>
+        </div>
+      }
     </div>
   </div>
 </div>
