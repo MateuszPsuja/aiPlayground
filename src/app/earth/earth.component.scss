@@ -1,62 +1,247 @@
 .earth-container {
-  padding: 20px;
-  margin-top: 20px;
+  height: calc(100vh - var(--header-h));
+  padding: 1.25rem 1.5rem;
+  box-sizing: border-box;
+}
 
+.earth-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) 1fr;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+/* ------------------------------------------------------------------
+   Sidebar panel
+   ------------------------------------------------------------------ */
+.hud-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+}
+
+.panel-header {
   h1 {
-    margin-bottom: 30px;
-    text-align: center;
-    color: #2c3e50;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+
+  .tagline {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
   }
 }
 
-.visualization-area {
+.hud-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-menu);
+  padding: 1rem;
+}
+
+.card-eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------
+   Buttons
+   ------------------------------------------------------------------ */
+.card-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 40px;
-  justify-content: center;
-  height: calc(100vh - 180px);
+  gap: 0.5rem;
 }
 
-.info-panel {
-  flex: 1;
-  min-width: 300px;
-  max-width: 400px;
-  overflow-y: auto;
-  padding-right: 20px;
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 
-  h2 {
-    color: #1abc9c;
-    margin-bottom: 15px;
+  &:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
   }
 
-  h3 {
-    color: #3498db;
-    margin: 20px 0 10px 0;
+  &:focus-visible {
+    outline: 2px solid var(--accent-ring);
+    outline-offset: 2px;
   }
 
-  p {
-    margin-bottom: 15px;
-    line-height: 1.5;
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.hud-btn-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+
+  &:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+.hud-btn-state {
+  padding: 0.125rem 0.4375rem;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hud-btn-active .hud-btn-state {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* ------------------------------------------------------------------
+   Layer switches
+   ------------------------------------------------------------------ */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  & + .switch-row {
+    margin-top: 0.75rem;
+  }
+}
+
+.switch-name {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-ring);
+    outline-offset: 2px;
   }
 
-  ul {
-    padding-left: 20px;
+  .switch-knob {
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transform: translateY(-50%);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
 
-    li {
-      margin-bottom: 10px;
+  &[aria-checked='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+
+    .switch-knob {
+      background: var(--surface-1);
+      transform: translate(14px, -50%);
     }
   }
 }
 
+/* ------------------------------------------------------------------
+   Interactions & features
+   ------------------------------------------------------------------ */
+.interaction-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+
+    svg {
+      flex-shrink: 0;
+      color: var(--text-muted);
+    }
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* ------------------------------------------------------------------
+   Viewport & loading overlay
+   ------------------------------------------------------------------ */
 .earth-viewport {
-  flex: 2;
-  min-width: 400px;
-  height: 100%;
   position: relative;
+  height: 100%;
+  min-height: 0;
   background-color: #000;
-  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-menu);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 
   canvas {
     display: block;
@@ -72,71 +257,71 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 1rem;
   background-color: rgba(0, 0, 0, 0.7);
-  color: #fff;
-  font-size: 16px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
   z-index: 10;
 
   .spinner {
-    width: 40px;
-    height: 40px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-top-color: #fff;
+    width: 36px;
+    height: 36px;
+    border: 3px solid rgba(255, 255, 255, 0.12);
+    border-top-color: var(--accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
   }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.controls {
-  margin: 20px 0;
-  display: flex;
-  gap: 10px;
-
-  button {
-    padding: 8px 16px;
-    background-color: #2980b9;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-
-    &:hover {
-      background-color: #3498db;
-    }
-
-    &:active {
-      background-color: #1a5276;
-    }
+  to {
+    transform: rotate(360deg);
   }
 }
 
-.features {
-  margin-top: 30px;
-  padding-top: 15px;
-  border-top: 1px solid #eee;
-}
-
+/* ------------------------------------------------------------------
+   Responsive
+   ------------------------------------------------------------------ */
 @media (max-width: 1024px) {
-  .visualization-area {
-    flex-direction: column-reverse;
+  .earth-container {
     height: auto;
   }
 
+  .earth-layout {
+    grid-template-columns: 1fr;
+  }
+
   .earth-viewport {
-    height: 60vh;
-    min-height: 400px;
+    order: -1;
+    height: 55vh;
+    min-height: 320px;
+  }
+
+  .hud-panel {
+    overflow-y: visible;
   }
 }
 
-@media (max-width: 768px) {
-  .earth-viewport {
-    height: 50vh;
-    min-height: 300px;
+@media (max-width: 480px) {
+  .earth-container {
+    padding: 1rem;
+  }
+
+  .hud-card {
+    padding: 0.875rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+
+  .hud-btn,
+  .switch,
+  .switch .switch-knob,
+  .spinner {
+    transition-duration: 1ms;
+    animation-duration: 1ms;
   }
 }

@@ -1,21 +1,28 @@
 import { Component, ElementRef, OnDestroy, AfterViewInit, ViewChild, HostListener, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EarthTexturesService } from './earth-textures.service';
+import { EarthTraffic } from './earth-traffic';
 
 @Component({
   selector: 'app-earth',
   templateUrl: './earth.component.html',
   styleUrls: ['./earth.component.scss'],
   standalone: true,
-  imports: [CommonModule]
+  imports: []
 })
 export class EarthComponent implements AfterViewInit, OnDestroy {
   @ViewChild('earthCanvas') private canvasRef!: ElementRef;
 
   title = 'Earth Visualization';
   isLoading = true;
+  isRotating = true;
+  showClouds = true;
+  showNightLights = true;
+  showPlanes = true;
+  showSatellites = true;
+  showShips = true;
+  hasNightLights = false;
 
   private texturesService = inject(EarthTexturesService);
   private cdr = inject(ChangeDetectorRef);
@@ -25,10 +32,10 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
   private earth!: THREE.Mesh;
   private controls!: OrbitControls;
   private animationId = 0;
-  private isRotating = true;
   private cloudMesh!: THREE.Mesh;
   private starField!: THREE.Points;
   private nightLightsMesh!: THREE.Mesh;
+  private traffic?: EarthTraffic;
 
   ngAfterViewInit(): void {
     setTimeout(() => {
@@ -52,11 +59,11 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
   }
 
   private getCanvasWidth(): number {
-    return this.canvasRef.nativeElement.clientWidth || 800;
+    return this.canvasRef.nativeElement.parentElement?.clientWidth || 800;
   }
 
   private getCanvasHeight(): number {
-    return this.canvasRef.nativeElement.clientHeight || 600;
+    return this.canvasRef.nativeElement.parentElement?.clientHeight || 600;
   }
 
   private initThreeJs(): void {
@@ -118,6 +125,7 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     cloudTexture: THREE.Texture,
     nightTexture: THREE.Texture | null
   ): void {
+    this.hasNightLights = nightTexture !== null;
     const geometry = new THREE.SphereGeometry(4, 128, 128);
 
     const earthMaterial = new THREE.MeshPhongMaterial({
@@ -144,7 +152,7 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
           varying vec3 vNormal;
           varying vec2 vUv;
           void main() {
-            vNormal = normalize(normalMatrix * normal);
+            vNormal = normalize(mat3(modelMatrix) * normal);
             vUv = uv;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }
@@ -159,7 +167,7 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
             float nightFactor = smoothstep(-0.1, -0.4, lightDot);
             vec4 nightColor = texture2D(uNightTexture, vUv);
             float intensity = nightColor.r * nightFactor;
-            gl_FragColor = vec4(nightColor.rgb * 1.5, intensity);
+            gl_FragColor = vec4(nightColor.rgb * 2.2, intensity);
           }
         `,
         transparent: true,
@@ -267,6 +275,9 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     });
     const haloMesh = new THREE.Mesh(haloGeometry, haloMaterial);
     this.scene.add(haloMesh);
+
+    this.traffic = new EarthTraffic(this.scene, this.earth);
+    this.traffic.build();
   }
 
   private createStarField(): void {
@@ -367,6 +378,8 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
       this.cloudMesh.rotation.y += 0.0008;
     }
 
+    this.traffic?.update();
+
     if (this.starField) {
       this.starField.rotation.y += 0.0001;
     }
@@ -379,6 +392,38 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     this.isRotating = !this.isRotating;
   }
 
+  toggleClouds(): void {
+    this.showClouds = !this.showClouds;
+    if (this.cloudMesh) {
+      this.cloudMesh.visible = this.showClouds;
+    }
+  }
+
+  toggleNightLights(): void {
+    if (!this.hasNightLights) {
+      return;
+    }
+    this.showNightLights = !this.showNightLights;
+    if (this.nightLightsMesh) {
+      this.nightLightsMesh.visible = this.showNightLights;
+    }
+  }
+
+  togglePlanes(): void {
+    this.showPlanes = !this.showPlanes;
+    this.traffic?.setVisible('planes', this.showPlanes);
+  }
+
+  toggleSatellites(): void {
+    this.showSatellites = !this.showSatellites;
+    this.traffic?.setVisible('satellites', this.showSatellites);
+  }
+
+  toggleShips(): void {
+    this.showShips = !this.showShips;
+    this.traffic?.setVisible('ships', this.showShips);
+  }
+
   resetView(): void {
     this.camera.position.set(0, 0, 10);
     this.camera.lookAt(0, 0, 0);
@@ -389,6 +434,8 @@ export class EarthComponent implements AfterViewInit, OnDestroy {
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);
     }
+
+    this.traffic?.dispose();
 
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
