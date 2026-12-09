@@ -1,95 +1,389 @@
-// Compact layout with reduced spacing
-.container {
-  padding: 1rem; // Reduced from default bootstrap padding
-}
-
-// Override Bootstrap spacing classes for tighter layout
-.mt-4 {
-  margin-top: 1rem !important; // Reduced from 1.5rem
-}
-
-.mb-3 {
-  margin-bottom: 0.75rem !important; // Reduced from 1rem
-}
-
-.mt-2 {
-  margin-top: 0.5rem !important; // Reduced from 0.5rem (kept same)
-}
-
-// Reduce spacing between rows
-.row {
-  margin-bottom: 0.75rem; // Add small spacing between sections
-  
-  &:last-child {
-    margin-bottom: 0; // Remove margin from last row
-  }
-}
-
-// Compact alert styling
-.alert {
-  margin-bottom: 0.75rem !important; // Reduced spacing
-  padding: 0.75rem !important; // Reduced padding
-}
-
-// Compact heading
-h2 {
-  margin-bottom: 0.75rem !important; // Reduced spacing after heading
-  font-size: 1.5rem; // Slightly smaller heading
-}
-
-// Compact form elements
-.form-label {
-  margin-bottom: 0.25rem !important; // Reduced label spacing
-}
-
-select {
-  margin-bottom: 0.5rem !important; // Reduced from 1rem
-  padding: 0.5rem;
-  font-size: 1rem;
-}
-
-// Compact chart container
-.chart-container {
-  margin-top: 0.5rem; // Reduced top margin
-}
-
-// Compact loading section
-.text-center {
-  p {
-    margin-bottom: 0.5rem !important; // Reduce loading text spacing
-  }
-}
-
-// Legacy table styles (kept for compatibility)
-table {
+.experiment-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 1.5rem; // Reduced from 2rem
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2.5rem;
+  color: var(--text-primary);
+}
 
-  thead {
-    background-color: #f4f4f4;
-    text-transform: uppercase;
-    font-size: 0.8rem;
-    letter-spacing: 0.1rem;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
-    th {
-      padding: 0.5rem;
-      text-align: left;
-    }
+/* ------------------------------------------------------------------
+   Page header + segmented range control
+   ------------------------------------------------------------------ */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-heading {
+  h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
   }
 
-  tbody {
-    tr:nth-of-type(odd) {
-      background-color: #f9f9f9;
+  .page-subtitle {
+    margin: 0.2rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+}
+
+.range-control {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+
+  .range-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    padding: 0.4rem 0.7rem;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+
+    &:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
     }
 
-    tr:hover {
-      background-color: #f1f1f1;
+    &.active {
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
-    td {
-      padding: 0.5rem;
-      border-top: 1px solid #dddddd;
+    &:focus-visible {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: 1px;
     }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Tabs
+   ------------------------------------------------------------------ */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+
+  .tab {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    padding: 0.55rem 0.75rem;
+    margin-bottom: -1px;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+
+    &:hover {
+      color: var(--text-primary);
+    }
+
+    &.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: -2px;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Panel toolbar (symbol select + status row)
+   ------------------------------------------------------------------ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.panel-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  min-height: 2rem;
+}
+
+.symbol-select {
+  display: inline-flex;
+  align-items: center;
+
+  select {
+    appearance: none;
+    background-color: var(--surface-2);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239aa7b4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    padding: 0.45rem 2rem 0.45rem 0.75rem;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+
+    &:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+
+  .source-badge {
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid;
+
+    &.live {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: rgba(45, 212, 191, 0.28);
+    }
+
+    &.demo {
+      color: var(--text-muted);
+      background: var(--surface-hover);
+      border-color: var(--border-subtle);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Chart card
+   ------------------------------------------------------------------ */
+.chart-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-menu);
+  padding: 1rem;
+}
+
+.chart-frame {
+  position: relative;
+  height: clamp(320px, 52vh, 540px);
+}
+
+/* ------------------------------------------------------------------
+   Loading state
+   ------------------------------------------------------------------ */
+.loading-state {
+  height: clamp(320px, 52vh, 540px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 3px solid var(--accent-soft);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+
+  .loading-text {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .skeleton {
+    width: min(560px, 82%);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+
+    .skeleton-line {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(
+        90deg,
+        var(--surface-hover),
+        rgba(255, 255, 255, 0.02),
+        var(--surface-hover)
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+
+      &:nth-child(1) {
+        width: 100%;
+      }
+
+      &:nth-child(2) {
+        width: 78%;
+      }
+
+      &:nth-child(3) {
+        width: 56%;
+      }
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Error state
+   ------------------------------------------------------------------ */
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 2.75rem 1rem;
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    max-width: 46ch;
+  }
+
+  .retry-btn {
+    appearance: none;
+    border: 1px solid rgba(45, 212, 191, 0.28);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 0.5rem 1.1rem;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+
+    &:hover {
+      background: rgba(45, 212, 191, 0.2);
+      border-color: rgba(45, 212, 191, 0.45);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-ring);
+      outline-offset: 1px;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Responsive
+   ------------------------------------------------------------------ */
+@media (max-width: 720px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .status-row {
+    margin-left: 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .range-control .range-btn,
+  .tabs .tab,
+  .symbol-select select,
+  .error-state .retry-btn {
+    transition-duration: 1ms;
+  }
+
+  .loading-state .spinner,
+  .loading-state .skeleton .skeleton-line {
+    animation: none;
   }
 }
