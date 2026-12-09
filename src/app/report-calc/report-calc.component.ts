@@ -1,10 +1,13 @@
-import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
-import { catchError, finalize, map } from 'rxjs/operators';
-import { of } from 'rxjs';
-import { StocksService } from '../stocks.service';
+import { HttpClient } from '@angular/common/http';
+import { BaseChartDirective } from 'ng2-charts';
+import { Chart, ChartData, ChartOptions, ChartType, TooltipItem, registerables } from 'chart.js';
+import { catchError, finalize, map, timeout } from 'rxjs/operators';
+import { StocksService, TransformedStockData } from '../stocks.service';
+
+Chart.register(...registerables);
 
 interface GoldPurchase {
   id: number;
@@ -16,22 +19,31 @@ interface GoldPurchase {
   gainPercentage: number;
 }
 
+interface GoldApiPriceResponse {
+  price?: number | string;
+  updatedAt?: string;
+}
+
+interface FetchedPrice {
+  price: number;
+  source: 'gold-api.com' | 'yahoo/nasdaq';
+}
+
 @Component({
   selector: 'app-report-calc',
   standalone: true,
-  imports: [CommonModule, FormsModule, HttpClientModule],
+  imports: [CommonModule, FormsModule, BaseChartDirective],
   templateUrl: './report-calc.component.html',
   styleUrl: './report-calc.component.scss'
 })
 export class ReportCalcComponent implements OnInit {
-  @ViewChild('chartCanvas', { static: true }) chartCanvas!: ElementRef<HTMLCanvasElement>;
-
   // Gold price data
   originalGoldPrice = 1800; // USD per ounce
   currentGoldPrice = 2050; // USD per ounce
   totalMoneyGained = 0;
-  isLoadingPrice = false; // Track loading state for the fetch button
+  isLoadingPrice = false;
   goldPriceError: string | null = null;
+  priceSource: FetchedPrice['source'] | null = null;
   lastUpdated: Date | null = null;
 
   // Purchase data
@@ -47,67 +59,24 @@ export class ReportCalcComponent implements OnInit {
     quantity: 1
   };
 
+  // Portfolio bar chart (ng2-charts)
+  chartData: ChartData = { labels: [], datasets: [] };
+  chartOptions: ChartOptions = {};
+
+  private readonly goldApiUrl = 'https://api.gold-api.com/price/XAU';
+  private readonly goldAmber = '#e8b64c';
+  private readonly teal = '#2dd4bf';
+  private readonly negative = '#f87171';
+  private readonly gridColor = 'rgba(255, 255, 255, 0.06)';
+  private readonly tickColor = '#9aa7b4';
+
   constructor(private http: HttpClient, private stocksService: StocksService) {}
 
   ngOnInit() {
-    this.loadPurchasesFromLocalStorage(); // Load first
+    this.loadPurchasesFromLocalStorage();
     this.calculateTotalGain();
-    this.initChart();
-  }
-
-  initChart() {
-    const canvas = this.chartCanvas.nativeElement;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      canvas.width = 400;
-      canvas.height = 200;
-      this.drawChart(ctx);
-    }
-  }
-
-  drawChart(ctx: CanvasRenderingContext2D) {
-    // Clear canvas
-    ctx.clearRect(0, 0, 400, 200);
-
-    // Set up chart parameters
-    const barWidth = 80;
-    const barSpacing = 50;
-    const chartHeight = 150;
-    const totalInvestment = this.getTotalInvestment();
-    const totalCurrentValue = this.getTotalCurrentValue();
-    const maxValue = Math.max(totalInvestment, totalCurrentValue, Math.abs(this.totalMoneyGained)) * 1.2 || 100;
-
-    // Draw bars
-    const bars = [
-      { label: 'Investment', value: totalInvestment, color: '#FFD700' },
-      { label: 'Current Value', value: totalCurrentValue, color: '#4BC0C0' },
-      { label: 'Gain/Loss', value: this.totalMoneyGained, color: this.totalMoneyGained >= 0 ? '#36A2EB' : '#FF6384' }
-    ];
-
-    bars.forEach((bar, index) => {
-      const x = 50 + index * (barWidth + barSpacing);
-      const barHeight = maxValue > 0 ? (Math.abs(bar.value) / maxValue) * chartHeight : 0;
-      const y = bar.value >= 0 ? 170 - barHeight : 170;
-
-      // Draw bar
-      ctx.fillStyle = bar.color;
-      ctx.fillRect(x, y, barWidth, barHeight);
-
-      // Draw label
-      ctx.fillStyle = '#2c3e50';
-      ctx.font = '12px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(bar.label, x + barWidth / 2, 190);
-
-      // Draw value
-      ctx.fillText(`$${bar.value.toFixed(0)}`, x + barWidth / 2, y - 5);
-    });
-
-    // Draw title
-    ctx.fillStyle = '#2c3e50';
-    ctx.font = 'bold 16px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText('Portfolio Analysis', 200, 20);
+    this.chartOptions = this.getBarChartOptions();
+    this.refreshChart();
   }
 
   addPurchase() {
@@ -127,7 +96,7 @@ export class ReportCalcComponent implements OnInit {
 
       this.purchases.push(purchase);
       this.calculateTotalGain();
-      this.updateChart();
+      this.refreshChart();
       this.savePurchasesToLocalStorage();
       this.resetForm();
     }
@@ -136,7 +105,7 @@ export class ReportCalcComponent implements OnInit {
   deletePurchase(id: number) {
     this.purchases = this.purchases.filter(p => p.id !== id);
     this.calculateTotalGain();
-    this.updateChart();
+    this.refreshChart();
     this.savePurchasesToLocalStorage();
   }
 
@@ -144,7 +113,7 @@ export class ReportCalcComponent implements OnInit {
     purchase.gain = (purchase.currentPrice - purchase.buyPrice) * purchase.quantity;
     purchase.gainPercentage = purchase.buyPrice !== 0 ? ((purchase.currentPrice - purchase.buyPrice) / purchase.buyPrice) * 100 : 0;
     this.calculateTotalGain();
-    this.updateChart();
+    this.refreshChart();
     this.savePurchasesToLocalStorage();
   }
 
@@ -152,12 +121,27 @@ export class ReportCalcComponent implements OnInit {
     this.totalMoneyGained = this.purchases.reduce((total, purchase) => total + purchase.gain, 0);
   }
 
-  updateChart() {
-    const canvas = this.chartCanvas.nativeElement;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      this.drawChart(ctx);
-    }
+  private refreshChart() {
+    const invested = this.getTotalInvestment();
+    const marketValue = this.getTotalCurrentValue();
+    const gainLoss = this.totalMoneyGained;
+
+    this.chartData = {
+      labels: ['Invested', 'Market Value', 'Gain/Loss'],
+      datasets: [
+        {
+          label: 'USD',
+          data: [invested, marketValue, gainLoss],
+          backgroundColor: [
+            this.goldAmber,
+            this.teal,
+            gainLoss >= 0 ? this.teal : this.negative
+          ],
+          borderRadius: 5,
+          maxBarThickness: 72
+        }
+      ]
+    };
   }
 
   resetForm() {
@@ -191,7 +175,7 @@ export class ReportCalcComponent implements OnInit {
     this.purchases = [];
     this.totalMoneyGained = 0;
     this.nextId = 1; // Reset nextId
-    this.updateChart();
+    this.refreshChart();
     this.savePurchasesToLocalStorage();
   }
 
@@ -201,21 +185,22 @@ export class ReportCalcComponent implements OnInit {
 
   private loadPurchasesFromLocalStorage() {
     const data = localStorage.getItem(this.localStorageKey);
-    if (data) {
-      this.purchases = JSON.parse(data);
-      if (this.purchases.length > 0) {
-        this.nextId = Math.max(...this.purchases.map(p => p.id)) + 1;
-      } else {
-        this.nextId = 1;
-      }
+    if (!data) {
+      return;
     }
-  }
 
-  // Methods for global current price management
-  updateAllCurrentPrices() {
-    // This is called when the global current price input changes
-    this.calculateTotalGain();
-    this.drawChart(this.chartCanvas.nativeElement.getContext('2d')!);
+    try {
+      const parsed = JSON.parse(data);
+      this.purchases = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      this.purchases = [];
+    }
+
+    if (this.purchases.length > 0) {
+      this.nextId = Math.max(...this.purchases.map(p => p.id)) + 1;
+    } else {
+      this.nextId = 1;
+    }
   }
 
   applyCurrentPriceToAll() {
@@ -225,56 +210,92 @@ export class ReportCalcComponent implements OnInit {
       this.updatePurchase(purchase);
     });
 
-    // Update the chart and totals
+    // Update the totals
     this.calculateTotalGain();
-    this.drawChart(this.chartCanvas.nativeElement.getContext('2d')!);
   }
 
   /**
-   * Fetch real gold price from Yahoo Finance (GC=F = Gold Futures)
+   * Fetch the live gold price: gold-api.com first, Yahoo/Nasdaq as fallback.
    */
   fetchGoldPriceFromInternet() {
     this.isLoadingPrice = true;
     this.goldPriceError = null;
 
-    // GC=F is the Yahoo Finance ticker for Gold Futures
-    this.stocksService.getStocksData('GC=F', '1d').subscribe({
-      next: (data: any) => {
-        if (data && data['Meta Data'] && data['Meta Data']['6. Current Price']) {
-          const price = parseFloat(data['Meta Data']['6. Current Price']);
-          if (price > 0) {
-            this.currentGoldPrice = price;
-            this.lastUpdated = new Date();
-            this.goldPriceError = null;
-
-            // Update all purchases with the new price
-            this.updateAllCurrentPrices();
-            this.applyCurrentPriceToAll();
-
-            console.log('Gold price fetched successfully:', this.currentGoldPrice);
-          } else {
-            this.goldPriceError = 'Invalid gold price received from API. Please try again.';
-            console.error('Invalid gold price:', price);
-          }
-        } else {
-          this.goldPriceError = 'Failed to parse gold price from API response. Please try again.';
-          console.error('Invalid API response:', data);
-        }
-      },
-      error: (error) => {
-        this.goldPriceError = 'Unable to fetch gold price. Check your internet connection and try again.';
-        console.error('Failed to fetch gold price:', error);
-      },
-      complete: () => {
+    this.http.get<GoldApiPriceResponse>(this.goldApiUrl).pipe(
+      timeout(10_000),
+      map(response => this.toFetchedPrice(response?.price, 'gold-api.com')),
+      catchError(() => this.fetchPriceFromStocksService()),
+      finalize(() => {
         this.isLoadingPrice = false;
+      })
+    ).subscribe({
+      next: (fetched: FetchedPrice) => {
+        this.currentGoldPrice = fetched.price;
+        this.priceSource = fetched.source;
+        this.lastUpdated = new Date();
+        this.goldPriceError = null;
+
+        // Update all purchases with the new price
+        this.applyCurrentPriceToAll();
+      },
+      error: () => {
+        this.goldPriceError = 'Unable to fetch gold price. Check your internet connection and try again.';
       }
     });
   }
 
-  /**
-   * Get current gold price
-   */
-  getCurrentGoldPrice(): number {
-    return this.currentGoldPrice;
+  private toFetchedPrice(raw: number | string | null | undefined, source: FetchedPrice['source']): FetchedPrice {
+    const price = Number(raw);
+    if (!Number.isFinite(price) || price <= 0) {
+      throw new Error(`Invalid gold price from ${source}`);
+    }
+    return { price: Math.round(price * 100) / 100, source };
+  }
+
+  private fetchPriceFromStocksService() {
+    // GC=F is the Yahoo Finance ticker for Gold Futures
+    return this.stocksService.getStocksData('GC=F', '1d').pipe(
+      map((data: TransformedStockData | null) =>
+        this.toFetchedPrice(data?.['Meta Data']?.['6. Current Price'], 'yahoo/nasdaq')
+      )
+    );
+  }
+
+  private getBarChartOptions(): ChartOptions {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          grid: { color: this.gridColor },
+          ticks: { color: this.tickColor }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: this.gridColor },
+          ticks: {
+            color: this.tickColor,
+            callback: (value: string | number) => `$${Number(value).toLocaleString()}`
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#131a24',
+          borderColor: 'rgba(255, 255, 255, 0.08)',
+          borderWidth: 1,
+          titleColor: '#e6edf3',
+          bodyColor: '#e6edf3',
+          callbacks: {
+            label: (context: TooltipItem<ChartType>) => {
+              const parsed = context.parsed as { y?: number | null };
+              const value = parsed.y ?? 0;
+              return ` $${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
+          }
+        }
+      }
+    };
   }
 }

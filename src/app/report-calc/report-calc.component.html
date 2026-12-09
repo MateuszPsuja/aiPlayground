@@ -1,153 +1,206 @@
-<div class="gold-calculator">
-  <h1>Gold Investment Calculator</h1>
-
-  <!-- Chart Section -->
-  <div class="chart-container">
-    <canvas #chartCanvas width="400" height="200"></canvas>
-  </div>
-
-  <!-- Summary Cards -->
-  <div class="summary-cards">
-    <div class="card">
-      <h3>Original Gold Price</h3>
-      <p>${{ originalGoldPrice | number:'1.2-2' }}</p>
+<section class="report-calc">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1>Gold Investment Calculator</h1>
+      <p class="page-subtitle">Track gold purchases against the live spot price</p>
     </div>
-    <div class="card">
-      <h3>Current Gold Price</h3>
-      <p>${{ currentGoldPrice | number:'1.2-2' }}</p>
-    </div>
-    <div class="card">
-      <h3>Total Money Gained</h3>
-      <p [class.positive]="totalMoneyGained > 0" [class.negative]="totalMoneyGained < 0">
-        ${{ totalMoneyGained | number:'1.2-2' }}
+  </header>
+
+  <div class="kpi-row" aria-label="Portfolio summary">
+    <article class="kpi-card">
+      <h3>Spot Price</h3>
+      <p class="kpi-value gold">{{ currentGoldPrice | currency: 'USD' : 'symbol' : '1.0-2' }}</p>
+      <p class="kpi-meta" *ngIf="priceSource">via {{ priceSource }}</p>
+    </article>
+    <article class="kpi-card">
+      <h3>Invested</h3>
+      <p class="kpi-value">{{ getTotalInvestment() | currency: 'USD' : 'symbol' : '1.0-2' }}</p>
+      <p class="kpi-meta">{{ purchases.length }} {{ purchases.length === 1 ? 'purchase' : 'purchases' }}</p>
+    </article>
+    <article class="kpi-card">
+      <h3>Market Value</h3>
+      <p class="kpi-value">{{ getTotalCurrentValue() | currency: 'USD' : 'symbol' : '1.0-2' }}</p>
+      <p class="kpi-meta">{{ getTotalQuantity() | number: '1.0-2' }} oz held</p>
+    </article>
+    <article class="kpi-card">
+      <h3>Total P/L</h3>
+      <p class="kpi-value" [class.positive]="totalMoneyGained > 0" [class.negative]="totalMoneyGained < 0">
+        {{ totalMoneyGained | currency: 'USD' : 'symbol' : '1.0-2' }}
       </p>
-    </div>
+      <p class="kpi-meta" *ngIf="getTotalInvestment() > 0">
+        {{ (totalMoneyGained / getTotalInvestment()) * 100 | number: '1.0-1' }}% return
+      </p>
+    </article>
   </div>
 
-  <!-- Set Current Gold Price Section -->
-  <div class="global-settings">
-    <h3>Set Current Gold Price</h3>
-    <div class="settings-row">
-      <div class="setting-group">
-        <label for="globalCurrentPrice">Current Gold Price ($)</label>
+  <section class="panel" aria-labelledby="price-panel-title">
+    <div class="panel-head">
+      <h2 id="price-panel-title">Gold Price</h2>
+      <div class="price-status" aria-live="polite">
+        <span class="source-badge" *ngIf="priceSource">{{ priceSource }}</span>
+        <span class="status-text" *ngIf="lastUpdated">Updated {{ lastUpdated | date: 'medium' }}</span>
+      </div>
+    </div>
+
+    <div class="price-controls">
+      <div class="field field-price">
+        <label for="manualGoldPrice">Manual price ($/oz)</label>
         <input
+          id="manualGoldPrice"
           type="number"
-          id="globalCurrentPrice"
-          [(ngModel)]="currentGoldPrice"
-          (change)="updateAllCurrentPrices()"
-          placeholder="Enter current gold price"
-          class="form-input"
-          step="0.01">
+          step="0.01"
+          min="0"
+          [(ngModel)]="currentGoldPrice">
       </div>
-      <div class="setting-group setting-group-button">
-        <button (click)="fetchGoldPriceFromInternet()" class="fetch-btn" [disabled]="isLoadingPrice">
-          <span *ngIf="!isLoadingPrice">Get Price from Internet</span>
-          <span *ngIf="isLoadingPrice">Loading...</span>
-        </button>
-        <div *ngIf="goldPriceError" class="price-error">{{ goldPriceError }}</div>
-        <div *ngIf="lastUpdated" class="price-updated">Last updated: {{ lastUpdated | date:'medium' }}</div>
-      </div>
-      <div class="setting-group setting-group-button">
-        <button (click)="applyCurrentPriceToAll()" class="apply-btn">Apply Price to All Purchases</button>
-      </div>
+      <button type="button" class="btn btn-primary" (click)="fetchGoldPriceFromInternet()" [disabled]="isLoadingPrice">
+        <span *ngIf="!isLoadingPrice">Fetch Live Price</span>
+        <span *ngIf="isLoadingPrice">Fetching&hellip;</span>
+      </button>
+      <button type="button" class="btn" (click)="applyCurrentPriceToAll()">Apply to All Purchases</button>
     </div>
-  </div>
 
-  <!-- Add New Purchase Form -->
-  <div class="add-purchase-form">
-    <h3>Add New Gold Purchase</h3>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="purchaseName">Purchase Name</label>
+    <p class="price-error" role="alert" *ngIf="goldPriceError">{{ goldPriceError }}</p>
+  </section>
+
+  <section class="panel" aria-labelledby="chart-panel-title">
+    <div class="panel-head">
+      <h2 id="chart-panel-title">Portfolio Analysis</h2>
+    </div>
+    <div class="chart-frame">
+      <canvas
+        baseChart
+        [data]="chartData"
+        [options]="chartOptions"
+        [type]="'bar'"
+        role="img"
+        aria-label="Bar chart comparing invested amount, market value, and gain or loss">
+      </canvas>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="add-purchase-title">
+    <h2 id="add-purchase-title">Add Purchase</h2>
+    <form class="purchase-form" (ngSubmit)="addPurchase()">
+      <div class="field">
+        <label for="purchaseName">Name</label>
         <input
-          type="text"
           id="purchaseName"
-          [(ngModel)]="newPurchase.name"
-          placeholder="E.g., Gold Bar #1"
-          class="form-input">
+          type="text"
+          name="purchaseName"
+          placeholder="Gold Bar #1"
+          [(ngModel)]="newPurchase.name">
       </div>
-      <div class="form-group">
-        <label for="buyPrice">Buy Price ($)</label>
+      <div class="field">
+        <label for="purchaseBuyPrice">Buy Price ($/oz)</label>
         <input
+          id="purchaseBuyPrice"
           type="number"
-          id="buyPrice"
-          [(ngModel)]="newPurchase.buyPrice"
-          placeholder="Enter buy price"
-          class="form-input"
-          step="0.01">
+          name="buyPrice"
+          step="0.01"
+          min="0"
+          [(ngModel)]="newPurchase.buyPrice">
       </div>
-      <div class="form-group">
-        <label for="quantity">Quantity</label>
+      <div class="field">
+        <label for="purchaseQuantity">Quantity (oz)</label>
         <input
+          id="purchaseQuantity"
           type="number"
-          id="quantity"
-          [(ngModel)]="newPurchase.quantity"
-          placeholder="Enter quantity"
-          class="form-input"
-          min="1">
+          name="quantity"
+          step="0.01"
+          min="0"
+          [(ngModel)]="newPurchase.quantity">
       </div>
-      <div class="form-group form-group-button">
-        <button (click)="addPurchase()" class="add-btn">Add Purchase</button>
-      </div>
+      <button type="submit" class="btn btn-primary">Add Purchase</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="purchases-title">
+    <div class="panel-head">
+      <h2 id="purchases-title">Purchases</h2>
+      <button type="button" class="btn btn-danger" (click)="clearAllPurchases()" *ngIf="purchases.length > 0">
+        Clear All
+      </button>
     </div>
-  </div>
 
-  <!-- Actions Bar -->
-  <div class="actions-bar">
-    <button (click)="clearAllPurchases()" class="clear-all-btn">Clear All Purchases</button>
-  </div>
+    <div class="table-scroll" *ngIf="purchases.length > 0; else noPurchases">
+      <table class="purchases-table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Name</th>
+            <th scope="col">Buy Price ($/oz)</th>
+            <th scope="col">Quantity (oz)</th>
+            <th scope="col">Gain ($)</th>
+            <th scope="col">Gain (%)</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let purchase of purchases">
+            <td class="col-id">{{ purchase.id }}</td>
+            <td>
+              <input
+                class="cell-input"
+                type="text"
+                [(ngModel)]="purchase.name"
+                (change)="updatePurchase(purchase)"
+                [attr.aria-label]="'Name for purchase ' + purchase.id">
+            </td>
+            <td>
+              <input
+                class="cell-input"
+                type="number"
+                step="0.01"
+                min="0"
+                [(ngModel)]="purchase.buyPrice"
+                (change)="updatePurchase(purchase)"
+                [attr.aria-label]="'Buy price for purchase ' + purchase.id">
+            </td>
+            <td>
+              <input
+                class="cell-input"
+                type="number"
+                step="0.01"
+                min="0"
+                [(ngModel)]="purchase.quantity"
+                (change)="updatePurchase(purchase)"
+                [attr.aria-label]="'Quantity for purchase ' + purchase.id">
+            </td>
+            <td class="num" [class.positive]="purchase.gain > 0" [class.negative]="purchase.gain < 0">
+              {{ purchase.gain | currency: 'USD' : 'symbol' : '1.0-2' }}
+            </td>
+            <td class="num" [class.positive]="purchase.gainPercentage > 0" [class.negative]="purchase.gainPercentage < 0">
+              {{ purchase.gainPercentage | number: '1.0-2' }}%
+            </td>
+            <td class="col-actions">
+              <button
+                type="button"
+                class="btn btn-danger btn-compact"
+                (click)="deletePurchase(purchase.id)"
+                [attr.aria-label]="'Delete purchase ' + purchase.id">
+                Delete
+              </button>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="totals-row">
+            <td colspan="2">Totals</td>
+            <td class="num">{{ getTotalInvestment() | currency: 'USD' : 'symbol' : '1.0-2' }}</td>
+            <td class="num">{{ getTotalQuantity() | number: '1.0-2' }}</td>
+            <td class="num" [class.positive]="totalMoneyGained > 0" [class.negative]="totalMoneyGained < 0">
+              {{ totalMoneyGained | currency: 'USD' : 'symbol' : '1.0-2' }}
+            </td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
 
-  <!-- Excel-like Table -->
-  <div class="table-container">
-    <h3>Gold Purchases</h3>
-    <table class="purchases-table" *ngIf="purchases.length > 0; else noPurchases">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Name</th>
-          <th>Buy Price ($)</th>
-          <th>Quantity</th>
-          <th>Gain ($)</th>
-          <th>Gain (%)</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let purchase of purchases">
-          <td>{{ purchase.id }}</td>
-          <td>
-            <input type="text" [(ngModel)]="purchase.name" (change)="updatePurchase(purchase)" class="table-input">
-          </td>
-          <td>
-            <input type="number" [(ngModel)]="purchase.buyPrice" (change)="updatePurchase(purchase)" class="table-input" step="0.01">
-          </td>
-          <td>
-            <input type="number" [(ngModel)]="purchase.quantity" (change)="updatePurchase(purchase)" class="table-input" min="0">
-          </td>
-          <td>{{ purchase.gain | number:'1.2-2' }}</td>
-          <td>{{ purchase.gainPercentage | number:'1.2-2' }}%</td>
-          <td>
-            <button (click)="deletePurchase(purchase.id)" class="delete-btn">Delete</button>
-          </td>
-        </tr>
-      </tbody>
-      <tfoot>
-        <tr class="totals-row">
-          <td colspan="2"><strong>Totals:</strong></td>
-          <td><strong>{{ getTotalInvestment() | number:'1.2-2' }}</strong></td>
-          <td><strong>{{ getTotalQuantity() | number:'1.0-0' }}</strong></td>
-          <td><strong>{{ totalMoneyGained | number:'1.2-2' }}</strong></td>
-          <td colspan="2"></td>
-        </tr>
-      </tfoot>
-    </table>
     <ng-template #noPurchases>
       <div class="empty-state">
-        <p>No gold purchases recorded yet. Add some to get started!</p>
+        <p>No gold purchases recorded yet. Add one above to start tracking P/L.</p>
       </div>
     </ng-template>
-  </div>
-
-  <!-- Bottom Spacer -->
-  <div class="bottom-spacer"></div>
-</div>
+  </section>
+</section>
