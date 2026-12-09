@@ -1,8 +1,32 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { SafeResourceUrl, DomSanitizer } from '@angular/platform-browser';
 import { VisualizerService } from './visualizer.service';
+
+export interface HomeFeature {
+  path: string;
+  title: string;
+  description: string;
+  /** Inline SVG path data (24x24 viewBox) rendered as a monochrome icon. */
+  iconPaths: string[];
+}
+
+export interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  tone: 'accent' | 'dim' | 'faint';
+}
+
+export interface HomeFeatureGroup {
+  id: string;
+  label: string;
+  description: string;
+  features: HomeFeature[];
+  /** Axis-aligned pixel-block illustration on a 32x32 grid. */
+  art: PixelRect[];
+}
 
 @Component({
   selector: 'app-home',
@@ -11,212 +35,274 @@ import { VisualizerService } from './visualizer.service';
   styleUrl: './home.component.scss',
   standalone: true
 })
-export class HomeComponent implements OnInit, OnDestroy {
-  private animationFrameId: number | null = null;
-  private particles: {element: SVGElement, x: number, y: number, phase1: number, phase2: number}[] = [];
-  private visualizerService: VisualizerService;
+export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
+  private observer: IntersectionObserver | null = null;
+  private snapMain: HTMLElement | null = null;
 
-  constructor(private sanitizer: DomSanitizer, private visualizer: VisualizerService) {
-    this.visualizerService = visualizer;
-  }
+  readonly featureGroups: HomeFeatureGroup[] = [
+    {
+      id: 'three-d',
+      label: '3D & Visuals',
+      description:
+        'Real-time graphics rendered straight in the browser: globes, creatures, fractals, and procedural textures you can steer with your mouse, your voice, or plain text.',
+      art: HomeComponent.buildGlobeArt(),
+      features: [
+        {
+          path: '/earth',
+          title: 'Earth',
+          description: 'Real-time 3D globe with NASA/ESA imagery, clouds, night lights, and traffic.',
+          iconPaths: [
+            'M12 3.75a8.25 8.25 0 1 0 0 16.5 8.25 8.25 0 0 0 0-16.5Z',
+            'M3.75 12h16.5',
+            'M12 3.75c-2.2 2.3-3.4 5.1-3.4 8.25s1.2 5.95 3.4 8.25c2.2-2.3 3.4-5.1 3.4-8.25S14.2 6.05 12 3.75Z'
+          ]
+        },
+        {
+          path: '/three-d-experiment',
+          title: '3D Experiment',
+          description: 'A 3D creature that speaks the text you type via speech synthesis.',
+          iconPaths: [
+            'M12 2.75 20.25 7v10L12 21.25 3.75 17V7L12 2.75Zm0 2.3L5.75 8.2v7.6L12 19l6.25-3.2v-7.6L12 5.05Z',
+            'm5.75 8.2 6.25 3.2 6.25-3.2M12 11.4v7.6'
+          ]
+        },
+        {
+          path: '/real3d',
+          title: 'Real 3D',
+          description: 'Webcam face tracking drives a fully interactive 3D scene.',
+          iconPaths: [
+            'M4 8V6a2 2 0 0 1 2-2h2',
+            'M16 4h2a2 2 0 0 1 2 2v2',
+            'M20 16v2a2 2 0 0 1-2 2h-2',
+            'M8 20H6a2 2 0 0 1-2-2v-2',
+            'M9.5 10.5h.01',
+            'M14.5 10.5h.01',
+            'M9.5 14.5a3.5 3.5 0 0 0 5 0'
+          ]
+        },
+        {
+          path: '/fractals',
+          title: 'Fractals',
+          description: 'Explore the Mandelbrot and Julia sets with smooth zooming.',
+          iconPaths: [
+            'M12 3.5 20.5 12 12 20.5 3.5 12 12 3.5Z',
+            'M12 7.75 16.25 12 12 16.25 7.75 12 12 7.75Z',
+            'M12 10.5 13.5 12 12 13.5 10.5 12 12 10.5Z'
+          ]
+        },
+        {
+          path: '/text-generator',
+          title: '3D Text Generator',
+          description: 'Extruded 3D text with procedural textures and effects.',
+          iconPaths: [
+            'M5 6.75a.75.75 0 0 1 .75-.75h12.5a.75.75 0 0 1 0 1.5H5a.75.75 0 0 1-.75-.75Z',
+            'M12 7.5V19',
+            'M8.5 19h7'
+          ]
+        }
+      ]
+    },
+    {
+      id: 'finance',
+      label: 'Finance',
+      description:
+        'Market data with attitude: candlestick charts, live gold comparisons, and calculators that turn raw numbers into decisions.',
+      art: HomeComponent.buildChartArt(),
+      features: [
+        {
+          path: '/experiment',
+          title: 'Stocks Experiment',
+          description: 'Candlestick and multi-line charts for market data.',
+          iconPaths: [
+            'M4.75 4.5a.75.75 0 0 1 1.5 0v14.25h13a.75.75 0 0 1 0 1.5H5.5a1.75 1.75 0 0 1-.75-1.75V4.5Z',
+            'M9 13.5v-4',
+            'M13 16.5v-8',
+            'M17 11.5v-3'
+          ]
+        },
+        {
+          path: '/reportCalc',
+          title: 'Gold Calculator',
+          description: 'Compare gold purchases against live prices.',
+          iconPaths: [
+            'M12 3.75a8.25 8.25 0 1 0 0 16.5 8.25 8.25 0 0 0 0-16.5Z',
+            'M14.75 9.25c-.5-.9-1.5-1.4-2.75-1.4-1.7 0-2.9.9-2.9 2.1 0 1.1.9 1.6 2.6 2 1.9.4 3.1 1 3.1 2.3 0 1.3-1.3 2.2-3 2.2-1.4 0-2.5-.6-3-1.6',
+            'M12 6.5v11'
+          ]
+        }
+      ]
+    },
+    {
+      id: 'utilities',
+      label: 'Utilities',
+      description:
+        'Fast, focused everyday tools. No accounts, no fluff — open them, use them, close them.',
+      art: HomeComponent.buildCalculatorArt(),
+      features: [
+        {
+          path: '/calculator',
+          title: 'Calculator',
+          description: 'A quick, no-frills everyday calculator.',
+          iconPaths: [
+            'M6 2.75A2.25 2.25 0 0 0 3.75 5v14A2.25 2.25 0 0 0 6 21.25h12A2.25 2.25 0 0 0 20.25 19V5A2.25 2.25 0 0 0 18 2.75H6Zm0 1.5h12c.41 0 .75.34.75.75v14a.75.75 0 0 1-.75.75H6a.75.75 0 0 1-.75-.75V5c0-.41.34-.75.75-.75Zm2 2.5a.75.75 0 0 0 0 1.5h8a.75.75 0 0 0 0-1.5H8Zm0 4a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5H8Z'
+          ]
+        }
+      ]
+    }
+  ];
+
+  constructor(
+    private visualizer: VisualizerService,
+    private elementRef: ElementRef<HTMLElement>
+  ) {}
 
   ngOnInit(): void {
-    // Create SVG filters dynamically
-    this.createSVGFilters();
+    this.visualizer.startVisualization();
+  }
 
-    // Add random movement to decorative elements
-    this.addRandomMovement();
+  /** Scrolls the first feature band into view inside `main` (the app scroller). */
+  scrollToLanding(event: MouseEvent): void {
+    event.preventDefault();
+    document.getElementById('band-three-d')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
-    // Add Perlin noise-like movement to particles
-    this.setupPerlinParticles();
+  ngAfterViewInit(): void {
+    const main = document.querySelector('main');
+    if (
+      main &&
+      (typeof window.matchMedia !== 'function' ||
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      main.style.scrollSnapType = 'y mandatory';
+      this.snapMain = main;
+    }
 
-    // Start animation loop
-    this.startAnimationLoop();
-    
-    // Start visualizer
-    this.visualizerService.startVisualization();
+    if (!('IntersectionObserver' in window)) {
+      return;
+    }
+
+    this.observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            this.observer?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    this.elementRef.nativeElement.querySelectorAll('.reveal').forEach(el => this.observer?.observe(el));
   }
 
   ngOnDestroy(): void {
-    if (this.animationFrameId) {
-      cancelAnimationFrame(this.animationFrameId);
+    if (this.snapMain) {
+      this.snapMain.style.scrollSnapType = '';
+      this.snapMain = null;
     }
-    this.visualizerService.stopVisualization();
+    this.observer?.disconnect();
+    this.observer = null;
+    this.visualizer.stopVisualization();
   }
 
-  private createSVGFilters(): void {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("width", "0");
-    svg.setAttribute("height", "0");
-    svg.style.position = "absolute";
-    svg.style.top = "-9999px";
+  private static buildGlobeArt(): PixelRect[] {
+    const rects: PixelRect[] = [];
+    const cx = 16;
+    const cy = 16;
+    const r = 13;
 
-    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    // Midpoint-circle outline with 8-way symmetry.
+    let x = r;
+    let y = 0;
+    let err = 1 - r;
+    while (x >= y) {
+      const px = (dx: number, dy: number) =>
+        rects.push({ x: cx + dx, y: cy + dy, w: 1, h: 1, tone: 'accent' });
+      px(x, y);
+      px(-x, y);
+      px(x, -y);
+      px(-x, -y);
+      px(y, x);
+      px(-y, x);
+      px(y, -x);
+      px(-y, -x);
+      y++;
+      if (err < 0) {
+        err += 2 * y + 1;
+      } else {
+        x--;
+        err += 2 * (y - x + 1);
+      }
+    }
 
-    // Create glow filter
-    const filter = document.createElementNS("http://www.w3.org/2000/svg", "filter");
-    filter.setAttribute("id", "glow");
-    filter.setAttribute("x", "-20%");
-    filter.setAttribute("y", "-20%");
-    filter.setAttribute("width", "140%");
-    filter.setAttribute("height", "140%");
-
-    const feGaussianBlur = document.createElementNS("http://www.w3.org/2000/svg", "feGaussianBlur");
-    feGaussianBlur.setAttribute("stdDeviation", "3");
-    feGaussianBlur.setAttribute("result", "blur");
-
-    filter.appendChild(feGaussianBlur);
-    defs.appendChild(filter);
-    svg.appendChild(defs);
-
-    document.body.appendChild(svg);
+    // Equator and two latitudes.
+    rects.push({ x: 4, y: 16, w: 25, h: 1, tone: 'dim' });
+    rects.push({ x: 6, y: 10, w: 21, h: 1, tone: 'dim' });
+    rects.push({ x: 6, y: 22, w: 21, h: 1, tone: 'dim' });
+    // Meridian.
+    rects.push({ x: 16, y: 4, w: 1, h: 25, tone: 'dim' });
+    // Faint stars.
+    for (const [sx, sy] of [
+      [1, 3],
+      [30, 7],
+      [2, 26],
+      [28, 1],
+      [5, 30]
+    ]) {
+      rects.push({ x: sx, y: sy, w: 1, h: 1, tone: 'faint' });
+    }
+    return rects;
   }
 
-  private addRandomMovement(): void {
-    // Get small decorative elements
-    const smallElements = document.querySelectorAll('.small-elements circle');
-    const goldenRatio = 1.61803398875;
+  private static buildChartArt(): PixelRect[] {
+    const rects: PixelRect[] = [];
 
-    // For each element, add a slightly different animation with golden ratio timing
-    smallElements.forEach((element: Element, index: number) => {
-      const phi = goldenRatio;
-      const randomDelay = index * phi % 5; // Distribute delays using golden ratio
-      const randomDuration = 15 + (index * phi * 3) % 15; // Varying durations
+    // Axes.
+    rects.push({ x: 3, y: 3, w: 1, h: 26, tone: 'faint' });
+    rects.push({ x: 3, y: 28, w: 27, h: 1, tone: 'faint' });
 
-      // Create a more complex animation for each element
-      const svgElement = element as SVGElement;
-      const baseX = parseFloat(svgElement.getAttribute('cx') || '0');
-      const baseY = parseFloat(svgElement.getAttribute('cy') || '0');
-
-      // Define a unique animation for each element using SMIL animation
-      const animateX = document.createElementNS("http://www.w3.org/2000/svg", "animate");
-      animateX.setAttribute('attributeName', 'cx');
-      animateX.setAttribute('values', `${baseX};${baseX+((index%3)*5-10)};${baseX}`);
-      animateX.setAttribute('dur', `${randomDuration}s`);
-      animateX.setAttribute('repeatCount', 'indefinite');
-      animateX.setAttribute('calcMode', 'spline');
-      animateX.setAttribute('keySplines', '0.42 0 0.58 1; 0.42 0 0.58 1');
-
-      const animateY = document.createElementNS("http://www.w3.org/2000/svg", "animate");
-      animateY.setAttribute('attributeName', 'cy');
-      animateY.setAttribute('values', `${baseY};${baseY+(((index+1)%4)*7-10)};${baseY}`);
-      animateY.setAttribute('dur', `${randomDuration * phi}s`); // Golden ratio timing
-      animateY.setAttribute('repeatCount', 'indefinite');
-      animateY.setAttribute('calcMode', 'spline');
-      animateY.setAttribute('keySplines', '0.42 0 0.58 1; 0.42 0 0.58 1');
-
-      svgElement.appendChild(animateX);
-      svgElement.appendChild(animateY);
-    });
-
-    // Add mathematical variations to pattern animations
-    const carpetPatterns = document.querySelectorAll('.carpet-svg pattern');
-    carpetPatterns.forEach((pattern: Element, index: number) => {
-      const phi = goldenRatio;
-      // Add mathematical transformations with golden ratio
-      const svgPattern = pattern as SVGElement;
-      const randomRotate = Math.sin(index * phi) * 5;
-      const randomScaleX = 0.95 + Math.sin(index * 0.7) * 0.05;
-      const randomScaleY = 0.95 + Math.sin(index * 0.5 + 1) * 0.05;
-
-      const currentTransform = svgPattern.getAttribute('patternTransform') || '';
-      svgPattern.setAttribute('patternTransform',
-        `${currentTransform} rotate(${randomRotate}) scale(${randomScaleX}, ${randomScaleY})`);
-    });
+    // Candles: wick + body.
+    const candles: { x: number; wickTop: number; wickH: number; bodyTop: number; bodyH: number; tone: 'accent' | 'dim' }[] = [
+      { x: 6, wickTop: 13, wickH: 14, bodyTop: 17, bodyH: 7, tone: 'accent' },
+      { x: 12, wickTop: 8, wickH: 16, bodyTop: 12, bodyH: 8, tone: 'accent' },
+      { x: 18, wickTop: 10, wickH: 16, bodyTop: 15, bodyH: 7, tone: 'dim' },
+      { x: 24, wickTop: 5, wickH: 15, bodyTop: 8, bodyH: 8, tone: 'accent' }
+    ];
+    for (const c of candles) {
+      rects.push({ x: c.x + 1, y: c.wickTop, w: 1, h: c.wickH, tone: c.tone });
+      rects.push({ x: c.x, y: c.bodyTop, w: 3, h: c.bodyH, tone: c.tone });
+    }
+    return rects;
   }
 
-  private setupPerlinParticles(): void {
-    const perlinParticles = document.querySelectorAll('.perlin-particle');
+  private static buildCalculatorArt(): PixelRect[] {
+    const rects: PixelRect[] = [];
 
-    perlinParticles.forEach((particle, index) => {
-      const svgParticle = particle as SVGElement;
-      const cx = parseFloat(svgParticle.getAttribute('cx') || '0');
-      const cy = parseFloat(svgParticle.getAttribute('cy') || '0');
+    // Body outline.
+    rects.push({ x: 8, y: 2, w: 16, h: 1, tone: 'accent' });
+    rects.push({ x: 8, y: 29, w: 16, h: 1, tone: 'accent' });
+    rects.push({ x: 8, y: 2, w: 1, h: 28, tone: 'accent' });
+    rects.push({ x: 23, y: 2, w: 1, h: 28, tone: 'accent' });
 
-      // Create unique phase offsets for more organic motion
-      const phase1 = index * 0.3;
-      const phase2 = index * 0.7;
+    // Screen.
+    rects.push({ x: 10, y: 4, w: 12, h: 5, tone: 'dim' });
 
-      this.particles.push({
-        element: svgParticle,
-        x: cx,
-        y: cy,
-        phase1: phase1,
-        phase2: phase2
-      });
-    });
-  }
-
-  private startAnimationLoop(): void {
-    // Animation constants - based on mathematical principles
-    const goldenRatio = 1.61803398875;
-    let time = 0;
-
-    // Animation function using requestAnimationFrame
-    const animate = () => {
-      time += 0.002; // Slow time progression
-
-      // Update each particle with pseudo-perlin noise movement
-      this.particles.forEach(particle => {
-        const noiseX = this.smoothNoise(time + particle.phase1, particle.phase2);
-        const noiseY = this.smoothNoise(time + particle.phase2, particle.phase1);
-
-        // Apply golden ratio influenced movement with sine/cosine
-        const offsetX = Math.sin(time * goldenRatio + particle.phase1) * 20 + Math.cos(time * 0.5) * 15;
-        const offsetY = Math.cos(time * goldenRatio + particle.phase2) * 20 + Math.sin(time * 0.5) * 15;
-
-        // Combine noise and trigonometric functions for natural movement
-        particle.element.setAttribute('cx', (particle.x + noiseX * 40 + offsetX).toString());
-        particle.element.setAttribute('cy', (particle.y + noiseY * 40 + offsetY).toString());
-      });
-
-      this.animationFrameId = requestAnimationFrame(animate);
-    };
-
-    // Start the animation loop
-    this.animationFrameId = requestAnimationFrame(animate);
-  }
-
-  // Smooth noise function for organic motion (simplified Perlin-like)
-  private smoothNoise(x: number, y: number): number {
-    // Create smooth transitions between random values
-    const x0 = Math.floor(x);
-    const y0 = Math.floor(y);
-    const x1 = x0 + 1;
-    const y1 = y0 + 1;
-
-    // Interpolation weights (fade function for smoother transition)
-    const sx = this.fade(x - x0);
-    const sy = this.fade(y - y0);
-
-    // Generate pseudo-random values at grid points
-    const n00 = this.randomValue(x0, y0);
-    const n10 = this.randomValue(x1, y0);
-    const n01 = this.randomValue(x0, y1);
-    const n11 = this.randomValue(x1, y1);
-
-    // Bilinear interpolation
-    const nx0 = this.lerp(n00, n10, sx);
-    const nx1 = this.lerp(n01, n11, sx);
-    const nxy = this.lerp(nx0, nx1, sy);
-
-    return nxy;
-  }
-
-  // Smooth fade function (ease curve) - 6t^5-15t^4+10t^3
-  private fade(t: number): number {
-    return t * t * t * (t * (t * 6 - 15) + 10);
-  }
-
-  // Linear interpolation
-  private lerp(a: number, b: number, t: number): number {
-    return a + t * (b - a);
-  }
-
-  // Deterministic pseudo-random function
-  private randomValue(x: number, y: number): number {
-    // Combine values with prime numbers for better distribution
-    const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-    return n - Math.floor(n);
+    // 3x4 button grid; the bottom-right key is the accent one.
+    const cols = [10, 15, 20];
+    const rows = [12, 16, 20, 24];
+    for (let ri = 0; ri < rows.length; ri++) {
+      for (let ci = 0; ci < cols.length; ci++) {
+        const isAccentKey = ri === rows.length - 1 && ci === cols.length - 1;
+        rects.push({
+          x: cols[ci],
+          y: rows[ri],
+          w: 3,
+          h: 2,
+          tone: isAccentKey ? 'accent' : 'faint'
+        });
+      }
+    }
+    return rects;
   }
 }

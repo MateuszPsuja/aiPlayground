@@ -1,8 +1,53 @@
-<canvas #mainCanvas></canvas>
+<div class="home">
+  <section class="band hero">
+    <div class="title-container">
+      <h1 class="title">Ai generated application</h1>
+      <div class="subtitle-line"></div>
+      <p class="tagline">Interactive experiments in 3D, finance, and utilities</p>
+    </div>
+    <a class="scroll-cue" href="#band-three-d" (click)="scrollToLanding($event)" aria-label="Scroll to what's inside">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </a>
+  </section>
 
-<div class="overlay">
-  <div class="title-container">
-    <h1 class="title">Ai generated application</h1>
-    <div class="subtitle-line"></div>
-  </div>
+  @for (group of featureGroups; track group.id) {
+  <section class="band" [id]="'band-' + group.id">
+    <div class="band-panel reveal">
+      <div class="band-art">
+        <svg viewBox="0 0 32 32" role="img" [attr.aria-label]="group.label + ' illustration'"
+          shape-rendering="crispEdges">
+          @for (rect of group.art; track rect) {
+          <rect [attr.x]="rect.x" [attr.y]="rect.y" [attr.width]="rect.w" [attr.height]="rect.h"
+            [attr.class]="'px-' + rect.tone" />
+          }
+        </svg>
+      </div>
+      <div class="band-text">
+        <h2 class="band-title">{{ group.label }}</h2>
+        <p class="band-desc">{{ group.description }}</p>
+        <div class="feature-links">
+          @for (feature of group.features; track feature.path; let i = $index) {
+          <a class="feature-link reveal" [style.--i]="i" [routerLink]="feature.path">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @for (d of feature.iconPaths; track d) {
+                <path [attr.d]="d" />
+                }
+              </svg>
+            </span>
+            <span class="feature-copy">
+              <span class="feature-title">{{ feature.title }}</span>
+              <span class="feature-desc">{{ feature.description }}</span>
+            </span>
+          </a>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+  }
 </div>

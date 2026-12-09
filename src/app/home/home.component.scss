@@ -4,39 +4,38 @@
   box-sizing: border-box;
 }
 
-body {
-  background: #050510;
-  overflow: hidden;
-}
-
-canvas#mainCanvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 1;
-  pointer-events: none;
-}
-
-/* Hide the original canvas since we're using the visualizer service */
+/* Pixel-matrix rain canvas (created by VisualizerService). */
 #visualizer-canvas {
   z-index: 1;
+  image-rendering: pixelated;
 }
 
-.overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+.home {
+  position: relative;
   z-index: 10;
-  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------
+   Bands — full-viewport scroll-snap sections
+   ------------------------------------------------------------------ */
+.band {
+  scroll-snap-align: start;
+  min-height: calc(100vh - var(--header-h, 56px));
   display: flex;
   align-items: center;
-  justify-content: center;
+  padding: 2rem 1.25rem;
 }
 
+.band.hero {
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  padding: 2rem 1.25rem 4.5rem;
+}
+
+/* ------------------------------------------------------------------
+   Hero
+   ------------------------------------------------------------------ */
 .title-container {
   text-align: center;
   position: relative;
@@ -44,12 +43,14 @@ canvas#mainCanvas {
 }
 
 .title {
-  font-size: clamp(2rem, 5vw, 4.5rem);
+  font-size: min(3rem, 5.5vw);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-weight: 300;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #ffffff;
+  margin-inline: auto;
+  white-space: nowrap;
   text-shadow:
     0 0 10px rgba(139, 92, 246, 0.8),
     0 0 30px rgba(139, 92, 246, 0.6),
@@ -68,6 +69,184 @@ canvas#mainCanvas {
   box-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
 }
 
+.tagline {
+  margin-top: 1.1rem;
+  font-size: clamp(0.9rem, 1.4vw, 1.05rem);
+  letter-spacing: 0.04em;
+  color: var(--text-secondary, #9aa7b4);
+  text-shadow:
+    0 1px 10px rgba(5, 5, 16, 0.9),
+    0 0 24px rgba(5, 5, 16, 0.7);
+}
+
+.scroll-cue {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  color: var(--text-muted, #6e7c8a);
+  border-radius: var(--radius-pill, 7px);
+  transition: color var(--dur-fast, 130ms) var(--ease-out, ease-out);
+  animation: cueBounce 2.2s ease-in-out infinite;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent, #2dd4bf);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Band panel — translucent scrim so band edges stay transparent
+   and the rain remains visible between panels
+   ------------------------------------------------------------------ */
+.band-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: 2rem 1.5rem;
+  background: rgba(7, 9, 20, 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-menu, 10px);
+
+  .band-art {
+    order: 2;
+  }
+
+  .band-text {
+    order: 1;
+  }
+}
+
+.band-art svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin-inline: auto;
+  filter: drop-shadow(0 0 18px rgba(45, 212, 191, 0.16));
+}
+
+.px-accent {
+  fill: var(--accent, #2dd4bf);
+}
+
+.px-dim {
+  fill: var(--accent, #2dd4bf);
+  opacity: 0.45;
+}
+
+.px-faint {
+  fill: var(--accent, #2dd4bf);
+  opacity: 0.18;
+}
+
+.band-title {
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-primary, #e6edf3);
+}
+
+.band-desc {
+  margin-top: 0.85rem;
+  max-width: 46ch;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-secondary, #9aa7b4);
+}
+
+/* ------------------------------------------------------------------
+   Feature links
+   ------------------------------------------------------------------ */
+.feature-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+
+.feature-link {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-menu, 10px);
+  color: var(--text-primary, #e6edf3);
+  text-decoration: none;
+  transition:
+    transform var(--dur-fast, 130ms) var(--ease-out, ease-out),
+    border-color var(--dur-fast, 130ms) var(--ease-out, ease-out),
+    background-color var(--dur-fast, 130ms) var(--ease-out, ease-out);
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--accent-ring, rgba(45, 212, 191, 0.55));
+    background: rgba(19, 26, 36, 0.6);
+    transform: translateX(4px);
+  }
+}
+
+.feature-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem;
+  background: var(--surface-2, #131a24);
+  border-radius: var(--radius-menu, 10px);
+  color: var(--accent, #2dd4bf);
+}
+
+.feature-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.feature-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.feature-desc {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-secondary, #9aa7b4);
+}
+
+/* ------------------------------------------------------------------
+   Scroll reveal (class toggled by IntersectionObserver in the TS)
+   ------------------------------------------------------------------ */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.55s ease-out,
+    transform 0.55s ease-out;
+  transition-delay: calc(var(--i, 0) * 70ms);
+
+  &.in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Keyframes
+   ------------------------------------------------------------------ */
 @keyframes containerFloat {
   from { transform: translateY(0); }
   to { transform: translateY(-15px); }
@@ -88,7 +267,7 @@ canvas#mainCanvas {
       0 0 45px rgba(236, 72, 153, 0.7),
       0 0 85px rgba(139, 92, 246, 0.5),
       0 0 125px rgba(6, 182, 212, 0.3);
-    transform: scale(1.02);
+    transform: scale(1.008);
   }
 }
 
@@ -96,12 +275,10 @@ canvas#mainCanvas {
   from {
     opacity: 0;
     transform: translateY(20px);
-    letter-spacing: 0.8em;
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    letter-spacing: 0.3em;
   }
 }
 
@@ -125,12 +302,75 @@ canvas#mainCanvas {
   }
 }
 
+@keyframes cueBounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, 8px); }
+}
+
+/* ------------------------------------------------------------------
+   Responsive
+   ------------------------------------------------------------------ */
 @media (max-width: 768px) {
   .title {
-    letter-spacing: 0.15em;
+    letter-spacing: 0.08em;
   }
 
   .subtitle-line {
     width: 120px;
+  }
+}
+
+@media (min-width: 900px) {
+  .band-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem;
+    padding: 2.5rem;
+
+    .band-art {
+      order: 1;
+    }
+
+    .band-text {
+      order: 2;
+    }
+  }
+
+  /* Alternate the art side per band (hero is band 1, so odd sections
+     are hero + the middle feature band; hero has no panel). */
+  .band:nth-of-type(odd) .band-panel {
+    .band-art {
+      order: 2;
+    }
+
+    .band-text {
+      order: 1;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion — show everything immediately
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .title-container,
+  .title,
+  .subtitle-line,
+  .scroll-cue {
+    animation: none;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .feature-link {
+    transition: none;
+
+    &:hover,
+    &:focus-visible {
+      transform: none;
+    }
   }
 }
