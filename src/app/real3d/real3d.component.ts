@@ -1,12 +1,12 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import * as THREE from 'three';
 import { FaceTrackingService, FaceDetectionWithLandmarksAndExpressions } from '../services/face-tracking.service';
 
 @Component({
   selector: 'app-real3d',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './real3d.component.html',
   styleUrls: ['./real3d.component.scss']
 })

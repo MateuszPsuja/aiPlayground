@@ -5,15 +5,16 @@
       <p class="page-subtitle">Daily prices from Yahoo Finance, with Nasdaq fallback</p>
     </div>
     <div class="range-control" role="group" aria-label="Time range">
-      <button
-        *ngFor="let option of timeRangeOptions"
-        type="button"
-        class="range-btn"
-        [class.active]="timeRange === option.value"
-        [attr.aria-pressed]="timeRange === option.value"
-        (click)="setTimeRange(option.value)">
-        {{ option.label }}
-      </button>
+      @for (option of timeRangeOptions; track option) {
+        <button
+          type="button"
+          class="range-btn"
+          [class.active]="timeRange === option.value"
+          [attr.aria-pressed]="timeRange === option.value"
+          (click)="setTimeRange(option.value)">
+          {{ option.label }}
+        </button>
+      }
     </div>
   </header>
 
@@ -48,52 +49,66 @@
     role="tabpanel"
     [attr.aria-labelledby]="activeTab === 'multiline' ? 'tab-multiline' : 'tab-candlestick'">
     <div class="panel-toolbar">
-      <label class="symbol-select" *ngIf="activeTab === 'candlestick'">
-        <span class="sr-only">Stock symbol</span>
-        <select [(ngModel)]="selectedStockSymbol" (change)="onStockSymbolChange()" aria-label="Stock symbol">
-          <option *ngFor="let symbol of stockSymbols" [value]="symbol">{{ symbol }}</option>
-        </select>
-      </label>
+      @if (activeTab === 'candlestick') {
+        <label class="symbol-select">
+          <span class="sr-only">Stock symbol</span>
+          <select [(ngModel)]="selectedStockSymbol" (change)="onStockSymbolChange()" aria-label="Stock symbol">
+            @for (symbol of stockSymbols; track symbol) {
+              <option [value]="symbol">{{ symbol }}</option>
+            }
+          </select>
+        </label>
+      }
 
-      <div class="status-row" *ngIf="!isLoading && lastRefreshed">
-        <span class="source-badge" [class.live]="isLiveDataSource" [class.demo]="!isLiveDataSource">
-          {{ isLiveDataSource ? 'LIVE' : 'DEMO' }}
-        </span>
-        <span class="status-text" *ngIf="dataSource">{{ dataSource }}</span>
-        <span class="status-text">Updated {{ lastRefreshed }}</span>
-      </div>
+      @if (!isLoading && lastRefreshed) {
+        <div class="status-row">
+          <span class="source-badge" [class.live]="isLiveDataSource" [class.demo]="!isLiveDataSource">
+            {{ isLiveDataSource ? 'LIVE' : 'DEMO' }}
+          </span>
+          @if (dataSource) {
+            <span class="status-text">{{ dataSource }}</span>
+          }
+          <span class="status-text">Updated {{ lastRefreshed }}</span>
+        </div>
+      }
     </div>
 
     <div class="chart-card">
-      <div *ngIf="isLoading" class="loading-state" role="status">
-        <span class="spinner" aria-hidden="true"></span>
-        <p class="loading-text">
-          Loading {{ activeTab === 'candlestick' ? selectedStockSymbol : 'all stocks' }}&hellip;
-        </p>
-        <div class="skeleton" aria-hidden="true">
-          <span class="skeleton-line"></span>
-          <span class="skeleton-line"></span>
-          <span class="skeleton-line"></span>
+      @if (isLoading) {
+        <div class="loading-state" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="loading-text">
+            Loading {{ activeTab === 'candlestick' ? selectedStockSymbol : 'all stocks' }}&hellip;
+          </p>
+          <div class="skeleton" aria-hidden="true">
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line"></span>
+          </div>
         </div>
-      </div>
+      }
 
-      <div *ngIf="errorMessage" class="error-state" role="alert">
-        <p>{{ errorMessage }}</p>
-        <button type="button" class="retry-btn" (click)="retryActiveTab()">Retry</button>
-      </div>
+      @if (errorMessage) {
+        <div class="error-state" role="alert">
+          <p>{{ errorMessage }}</p>
+          <button type="button" class="retry-btn" (click)="retryActiveTab()">Retry</button>
+        </div>
+      }
 
-      <div *ngIf="!isLoading && !errorMessage" class="chart-frame">
-        <canvas
-          baseChart
-          [data]="chartData"
-          [options]="chartOptions"
-          [type]="ngChartType"
-          role="img"
+      @if (!isLoading && !errorMessage) {
+        <div class="chart-frame">
+          <canvas
+            baseChart
+            [data]="chartData"
+            [options]="chartOptions"
+            [type]="ngChartType"
+            role="img"
           [attr.aria-label]="activeTab === 'multiline'
             ? 'Multi-stock close price comparison chart'
             : 'Candlestick chart for ' + selectedStockSymbol">
-        </canvas>
-      </div>
+          </canvas>
+        </div>
+      }
     </div>
   </div>
 </section>

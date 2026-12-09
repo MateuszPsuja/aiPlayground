@@ -46,256 +46,256 @@
   </nav>
 
   <!-- Compact property panel -->
-  <aside *ngIf="activeTab" class="property-panel" [attr.data-tab]="activeTab">
-    <div class="panel-header">
-      <h3>{{ activeTab === 'text' ? 'Text' : activeTab === 'colors' ? 'Colors' : 'Surface' }}</h3>
-      <button type="button" class="close-btn" (click)="closePanel()" title="Close" aria-label="Close panel">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      </button>
-    </div>
-
-    <!-- Text tab -->
-    <div *ngIf="activeTab === 'text'" class="panel-body">
-      <input
-        type="text"
-        [(ngModel)]="text"
-        (ngModelChange)="onTextChange()"
-        placeholder="Enter your text..."
-        maxlength="50"
-        class="text-input"
-        aria-label="Text content" />
-
-      <div class="control-group">
-        <label for="tg-font-size">Size <span class="value">{{ fontSize.toFixed(1) }}</span></label>
-        <input
-          type="range"
-          id="tg-font-size"
-          [(ngModel)]="fontSize"
-          (ngModelChange)="onFontSizeChange()"
-          min="0.5"
-          max="2.5"
-          step="0.1"
-          class="slider"
-          aria-label="Font size" />
-      </div>
-
-      <div class="control-group">
-        <label for="tg-font-depth">Depth <span class="value">{{ fontDepth.toFixed(1) }}</span></label>
-        <input
-          type="range"
-          id="tg-font-depth"
-          [(ngModel)]="fontDepth"
-          (ngModelChange)="onFontDepthChange()"
-          min="0.1"
-          max="1.0"
-          step="0.1"
-          class="slider"
-          aria-label="Font depth" />
-      </div>
-
-      <div class="control-group">
-        <label for="tg-bevel-thickness">Bevel Thickness <span class="value">{{ bevelThickness.toFixed(2) }}</span></label>
-        <input
-          type="range"
-          id="tg-bevel-thickness"
-          [(ngModel)]="bevelThickness"
-          (ngModelChange)="onBevelThicknessChange()"
-          min="0.01"
-          max="0.2"
-          step="0.01"
-          class="slider"
-          aria-label="Bevel thickness" />
-      </div>
-
-      <div class="control-group">
-        <label for="tg-bevel-size">Bevel Size <span class="value">{{ bevelSize.toFixed(2) }}</span></label>
-        <input
-          type="range"
-          id="tg-bevel-size"
-          [(ngModel)]="bevelSize"
-          (ngModelChange)="onBevelSizeChange()"
-          min="0.01"
-          max="0.2"
-          step="0.01"
-          class="slider"
-          aria-label="Bevel size" />
-      </div>
-
-      <div class="control-group">
-        <label for="tg-letter-spacing">Letter Spacing <span class="value">{{ letterSpacing.toFixed(2) }}</span></label>
-        <input
-          type="range"
-          id="tg-letter-spacing"
-          [(ngModel)]="letterSpacing"
-          (ngModelChange)="onLetterSpacingChange()"
-          min="0"
-          max="0.5"
-          step="0.01"
-          class="slider"
-          aria-label="Letter spacing" />
-      </div>
-
-      <div class="control-group">
-        <span class="group-title">Font Weight</span>
-        <div class="toggle-group" role="group" aria-label="Font weight">
-          <button
-            type="button"
-            [class.active]="!fontBold"
-            (click)="fontBold = false; onFontWeightToggle()">Regular</button>
-          <button
-            type="button"
-            [class.active]="fontBold"
-            (click)="fontBold = true; onFontWeightToggle()">Bold</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Colors tab -->
-    <div *ngIf="activeTab === 'colors'" class="panel-body">
-      <div class="control-group">
-        <label for="tg-text-color">Text Color</label>
-        <input
-          type="color"
-          id="tg-text-color"
-          [(ngModel)]="textColor"
-          (ngModelChange)="onTextColorChange()"
-          class="color-picker"
-          aria-label="Text color" />
-      </div>
-
-      <div class="control-group">
-        <label for="tg-bg-color">Background Color</label>
-        <input
-          type="color"
-          id="tg-bg-color"
-          [(ngModel)]="backgroundColor"
-          (ngModelChange)="onBackgroundColorChange()"
-          class="color-picker"
-          aria-label="Background color" />
-      </div>
-    </div>
-
-    <!-- Surface tab -->
-    <div *ngIf="activeTab === 'surface'" class="panel-body">
-      <div class="texture-grid">
-        <button
-          type="button"
-          *ngFor="let tex of textureOptions"
-          class="texture-swatch"
-          [class.active]="selectedTexture === tex.id"
-          (click)="selectedTexture = tex.id; onTextureChange()"
-          [title]="tex.label">
-          <span
-            class="swatch-preview"
-            [class.none-preview]="tex.id === 'none'"
-            [style.background-image]="tex.preview ? 'url(' + tex.preview + ')' : null"></span>
-          <span class="swatch-label">{{ tex.label }}</span>
+  @if (activeTab) {
+    <aside class="property-panel" [attr.data-tab]="activeTab">
+      <div class="panel-header">
+        <h3>{{ activeTab === 'text' ? 'Text' : activeTab === 'colors' ? 'Colors' : 'Surface' }}</h3>
+        <button type="button" class="close-btn" (click)="closePanel()" title="Close" aria-label="Close panel">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
         </button>
       </div>
-
-      <div class="control-group">
-        <label for="tg-texture-scale">Texture Scale <span class="value">{{ textureScale.toFixed(1) }}×</span></label>
-        <input
-          type="range"
-          id="tg-texture-scale"
-          [(ngModel)]="textureScale"
-          (ngModelChange)="onTextureScaleChange()"
-          min="0.5"
-          max="4"
-          step="0.1"
-          class="slider"
-          aria-label="Texture scale" />
-      </div>
-    </div>
-  </aside>
+      <!-- Text tab -->
+      @if (activeTab === 'text') {
+        <div class="panel-body">
+          <input
+            type="text"
+            [(ngModel)]="text"
+            (ngModelChange)="onTextChange()"
+            placeholder="Enter your text..."
+            maxlength="50"
+            class="text-input"
+            aria-label="Text content" />
+          <div class="control-group">
+            <label for="tg-font-size">Size <span class="value">{{ fontSize.toFixed(1) }}</span></label>
+            <input
+              type="range"
+              id="tg-font-size"
+              [(ngModel)]="fontSize"
+              (ngModelChange)="onFontSizeChange()"
+              min="0.5"
+              max="2.5"
+              step="0.1"
+              class="slider"
+              aria-label="Font size" />
+          </div>
+          <div class="control-group">
+            <label for="tg-font-depth">Depth <span class="value">{{ fontDepth.toFixed(1) }}</span></label>
+            <input
+              type="range"
+              id="tg-font-depth"
+              [(ngModel)]="fontDepth"
+              (ngModelChange)="onFontDepthChange()"
+              min="0.1"
+              max="1.0"
+              step="0.1"
+              class="slider"
+              aria-label="Font depth" />
+          </div>
+          <div class="control-group">
+            <label for="tg-bevel-thickness">Bevel Thickness <span class="value">{{ bevelThickness.toFixed(2) }}</span></label>
+            <input
+              type="range"
+              id="tg-bevel-thickness"
+              [(ngModel)]="bevelThickness"
+              (ngModelChange)="onBevelThicknessChange()"
+              min="0.01"
+              max="0.2"
+              step="0.01"
+              class="slider"
+              aria-label="Bevel thickness" />
+          </div>
+          <div class="control-group">
+            <label for="tg-bevel-size">Bevel Size <span class="value">{{ bevelSize.toFixed(2) }}</span></label>
+            <input
+              type="range"
+              id="tg-bevel-size"
+              [(ngModel)]="bevelSize"
+              (ngModelChange)="onBevelSizeChange()"
+              min="0.01"
+              max="0.2"
+              step="0.01"
+              class="slider"
+              aria-label="Bevel size" />
+          </div>
+          <div class="control-group">
+            <label for="tg-letter-spacing">Letter Spacing <span class="value">{{ letterSpacing.toFixed(2) }}</span></label>
+            <input
+              type="range"
+              id="tg-letter-spacing"
+              [(ngModel)]="letterSpacing"
+              (ngModelChange)="onLetterSpacingChange()"
+              min="0"
+              max="0.5"
+              step="0.01"
+              class="slider"
+              aria-label="Letter spacing" />
+          </div>
+          <div class="control-group">
+            <span class="group-title">Font Weight</span>
+            <div class="toggle-group" role="group" aria-label="Font weight">
+              <button
+                type="button"
+                [class.active]="!fontBold"
+              (click)="fontBold = false; onFontWeightToggle()">Regular</button>
+              <button
+                type="button"
+                [class.active]="fontBold"
+              (click)="fontBold = true; onFontWeightToggle()">Bold</button>
+            </div>
+          </div>
+        </div>
+      }
+      <!-- Colors tab -->
+      @if (activeTab === 'colors') {
+        <div class="panel-body">
+          <div class="control-group">
+            <label for="tg-text-color">Text Color</label>
+            <input
+              type="color"
+              id="tg-text-color"
+              [(ngModel)]="textColor"
+              (ngModelChange)="onTextColorChange()"
+              class="color-picker"
+              aria-label="Text color" />
+          </div>
+          <div class="control-group">
+            <label for="tg-bg-color">Background Color</label>
+            <input
+              type="color"
+              id="tg-bg-color"
+              [(ngModel)]="backgroundColor"
+              (ngModelChange)="onBackgroundColorChange()"
+              class="color-picker"
+              aria-label="Background color" />
+          </div>
+        </div>
+      }
+      <!-- Surface tab -->
+      @if (activeTab === 'surface') {
+        <div class="panel-body">
+          <div class="texture-grid">
+            @for (tex of textureOptions; track tex) {
+              <button
+                type="button"
+                class="texture-swatch"
+                [class.active]="selectedTexture === tex.id"
+                (click)="selectedTexture = tex.id; onTextureChange()"
+                [title]="tex.label">
+                <span
+                  class="swatch-preview"
+                  [class.none-preview]="tex.id === 'none'"
+                [style.background-image]="tex.preview ? 'url(' + tex.preview + ')' : null"></span>
+                <span class="swatch-label">{{ tex.label }}</span>
+              </button>
+            }
+          </div>
+          <div class="control-group">
+            <label for="tg-texture-scale">Texture Scale <span class="value">{{ textureScale.toFixed(1) }}×</span></label>
+            <input
+              type="range"
+              id="tg-texture-scale"
+              [(ngModel)]="textureScale"
+              (ngModelChange)="onTextureScaleChange()"
+              min="0.5"
+              max="4"
+              step="0.1"
+              class="slider"
+              aria-label="Texture scale" />
+          </div>
+        </div>
+      }
+    </aside>
+  }
 
   <!-- 3D Viewport -->
   <main class="viewport-section">
     <div #rendererContainer class="renderer-container"></div>
 
-    <div *ngIf="isLoading" class="loading-overlay">
-      <div class="spinner"></div>
-      <p>Loading font...</p>
-    </div>
+    @if (isLoading) {
+      <div class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading font...</p>
+      </div>
+    }
 
-    <div *ngIf="!isLoading && !isFontLoaded" class="error-overlay">
-      <p>⚠️ Failed to load 3D font</p>
-      <p class="error-subtext">Please check that font files exist in src/assets/fonts/</p>
-    </div>
+    @if (!isLoading && !isFontLoaded) {
+      <div class="error-overlay">
+        <p>⚠️ Failed to load 3D font</p>
+        <p class="error-subtext">Please check that font files exist in src/assets/fonts/</p>
+      </div>
+    }
 
-    <div *ngIf="isFontLoaded" class="controls-hint">
-      <p>Drag to rotate • Scroll to zoom</p>
-    </div>
+    @if (isFontLoaded) {
+      <div class="controls-hint">
+        <p>Drag to rotate • Scroll to zoom</p>
+      </div>
+    }
 
     <!-- Bottom animation bar -->
-    <div *ngIf="isFontLoaded" class="animation-bar">
-      <button
-        type="button"
-        class="effect-btn"
-        title="Explode"
-        aria-label="Explode effect"
-        (click)="triggerEffect('explode')"
+    @if (isFontLoaded) {
+      <div class="animation-bar">
+        <button
+          type="button"
+          class="effect-btn"
+          title="Explode"
+          aria-label="Explode effect"
+          (click)="triggerEffect('explode')"
         [disabled]="!text.trim()">💥</button>
-
-      <button
-        type="button"
-        class="effect-btn"
-        title="Fly In"
-        aria-label="Fly in effect"
-        (click)="triggerEffect('flyIn')"
+        <button
+          type="button"
+          class="effect-btn"
+          title="Fly In"
+          aria-label="Fly in effect"
+          (click)="triggerEffect('flyIn')"
         [disabled]="!text.trim()">✨</button>
-
-      <button
-        type="button"
-        class="effect-btn"
-        title="Fly Out"
-        aria-label="Fly out effect"
-        (click)="triggerEffect('flyOut')"
+        <button
+          type="button"
+          class="effect-btn"
+          title="Fly Out"
+          aria-label="Fly out effect"
+          (click)="triggerEffect('flyOut')"
         [disabled]="!text.trim()">🚀</button>
-
-      <button
-        type="button"
-        class="effect-btn"
-        title="Wave"
-        aria-label="Wave effect"
-        (click)="triggerEffect('wave')"
+        <button
+          type="button"
+          class="effect-btn"
+          title="Wave"
+          aria-label="Wave effect"
+          (click)="triggerEffect('wave')"
         [disabled]="!text.trim()">🌊</button>
-
-      <button
-        type="button"
-        class="effect-btn"
-        title="Spin"
-        aria-label="Spin effect"
-        (click)="triggerEffect('spin')"
+        <button
+          type="button"
+          class="effect-btn"
+          title="Spin"
+          aria-label="Spin effect"
+          (click)="triggerEffect('spin')"
         [disabled]="!text.trim()">🔄</button>
-
-      <button
-        type="button"
-        class="effect-btn reset-btn"
-        title="Reset"
-        aria-label="Reset animation"
-        (click)="triggerEffect('none')"
+        <button
+          type="button"
+          class="effect-btn reset-btn"
+          title="Reset"
+          aria-label="Reset animation"
+          (click)="triggerEffect('none')"
         [disabled]="!text.trim()">⏸</button>
-
-      <div class="speed-control">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m12 14 4-4" />
-          <path d="M3.34 19a10 10 0 1 1 17.32 0" />
-        </svg>
-        <input
-          type="range"
-          [(ngModel)]="speed"
-          min="0.25"
-          max="3"
-          step="0.25"
-          class="slider speed-slider"
-          aria-label="Animation speed" />
-        <span class="speed-value">{{ speed }}×</span>
+        <div class="speed-control">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 14 4-4" />
+            <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+          </svg>
+          <input
+            type="range"
+            [(ngModel)]="speed"
+            min="0.25"
+            max="3"
+            step="0.25"
+            class="slider speed-slider"
+            aria-label="Animation speed" />
+          <span class="speed-value">{{ speed }}×</span>
+        </div>
       </div>
-    </div>
+    }
   </main>
 </div>

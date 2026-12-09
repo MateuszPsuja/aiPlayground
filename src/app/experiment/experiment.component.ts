@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -28,7 +28,7 @@ interface CandlestickPoint {
   templateUrl: './experiment.component.html',
   styleUrls: ['./experiment.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, BaseChartDirective]
+  imports: [FormsModule, BaseChartDirective]
 })
 export class ExperimentComponent implements OnInit {
   activeTab: ExperimentTab = 'multiline';
