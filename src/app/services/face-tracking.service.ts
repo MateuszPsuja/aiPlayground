@@ -43,7 +43,7 @@ export class FaceTrackingService {
     if (!this.isModelLoaded) {
       const candidates = ['/assets/models', '/models', 'assets/models', 'models', 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'];
       let loaded = false;
-      let lastErr: any = null;
+      let lastErr: unknown = null;
       for (const base of candidates) {
         try {
           // quick probe of manifest file to provide clearer 404 diagnostics
@@ -89,11 +89,11 @@ export class FaceTrackingService {
       this.video.srcObject = stream;
       this.video.autoplay = true;
       this.video.muted = true;
-      (this.video as any).playsInline = true;
+      this.video.playsInline = true;
       // Play and wait until there's enough data
       try {
         await this.video.play();
-      } catch (playErr) {
+      } catch {
         // Some browsers block autoplay; onloadeddata fallback
         await new Promise((resolve) => {
           this.video.onloadeddata = () => resolve(null);
@@ -108,7 +108,7 @@ export class FaceTrackingService {
     // Ensure models are loaded first (no-op if already loaded)
     try {
       await this.loadModels();
-    } catch (e) {
+    } catch {
       return null;
     }
 
@@ -125,7 +125,7 @@ export class FaceTrackingService {
       if (!detection) {
         console.debug('detectFace: no detection returned');
       } else {
-        console.debug('detectFace: detection ok, box=', (detection as any).detection?.box);
+        console.debug('detectFace: detection ok, box=', detection.detection?.box);
       }
       return detection;
     } catch (err) {

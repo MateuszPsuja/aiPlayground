@@ -37,8 +37,8 @@ export class Real3DComponent implements OnInit, OnDestroy {
   private currentOrbitElevation = Math.PI / 2.5;
 
   // Face tracking state
-  private noFaceTimer: number = 0;
-  private lastFaceTime: number = 0;
+  private noFaceTimer = 0;
+  private lastFaceTime = 0;
   private readonly AUTO_CENTER_DELAY = 2000; // ms before auto-centering
 
   constructor(private faceTrackingService: FaceTrackingService) {}
@@ -280,7 +280,7 @@ export class Real3DComponent implements OnInit, OnDestroy {
     this.scene.add(rim);
   }
 
-  private buildWindow(x: number, y: number, z: number, width: number, height: number, isSideWall: boolean = false) {
+  private buildWindow(x: number, y: number, z: number, width: number, height: number, isSideWall = false) {
     const frameMat = new THREE.MeshLambertMaterial({ color: 0xd4c5a9 }); // Warm wood frame instead of white
     const frameThickness = 0.06;
 
@@ -757,7 +757,6 @@ export class Real3DComponent implements OnInit, OnDestroy {
         // Video is already horizontally mirrored, no extra inversion needed
         const faceX = pose.nx;
         const faceY = pose.ny;
-        const depth = pose.nz;
 
         // Orbit azimuth: natural head movement range
         const azimuthRange = Math.PI * 0.4; // ±36 degrees from center (total 72°)
@@ -812,16 +811,13 @@ export class Real3DComponent implements OnInit, OnDestroy {
           ctx.strokeStyle = '#00ff00';
           ctx.fillStyle = '#00ff00';
 
-          const detAny = detection as any;
-          if (detAny.detection && detAny.detection.box) {
-            const box = detAny.detection.box;
+          if (detection.detection && detection.detection.box) {
+            const box = detection.detection.box;
             ctx.strokeRect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
           }
 
-          if (detAny.landmarks && detAny.landmarks.positions) {
-            const pts = detAny.landmarks.positions as Array<any>;
-            for (let i = 0; i < pts.length; i++) {
-              const p = pts[i];
+          if (detection.landmarks && detection.landmarks.positions) {
+            for (const p of detection.landmarks.positions) {
               ctx.beginPath();
               ctx.arc(p.x * scaleX, p.y * scaleY, 2, 0, Math.PI * 2);
               ctx.fill();
@@ -852,7 +848,7 @@ export class Real3DComponent implements OnInit, OnDestroy {
           if (this.statusEl) this.statusEl.innerText = 'no face';
         }
       }
-    } catch (e) {
+    } catch {
       if (this.statusEl) this.statusEl.innerText = 'error';
     }
 

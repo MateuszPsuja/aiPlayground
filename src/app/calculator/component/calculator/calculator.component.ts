@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { HostListener } from '@angular/core';
 
 @Component({
@@ -6,7 +6,7 @@ import { HostListener } from '@angular/core';
   templateUrl: './calculator.component.html',
   styleUrls: ['./calculator.component.scss']
 })
-export class CalculatorComponent implements OnInit, OnDestroy {
+export class CalculatorComponent implements OnInit {
   private currentInput = '';
   private previousInput = '';
   private operator = '';
@@ -16,10 +16,6 @@ export class CalculatorComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.reset();
-  }
-
-  ngOnDestroy() {
-    // Cleanup if needed
   }
 
   @HostListener('window:keydown', ['$event'])

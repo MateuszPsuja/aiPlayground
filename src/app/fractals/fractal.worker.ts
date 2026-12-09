@@ -82,9 +82,10 @@ function getColor(iteration: number, maxIterations: number, colorScheme: string,
       const c = lavaPalette[Math.min(step, 15)];
       return { r: c[0], g: c[1], b: c[2] };
     }
-    default:
+    default: {
       const grey = Math.floor((iteration / maxIterations) * 255);
       return { r: grey, g: grey, b: grey };
+    }
   }
 }
 

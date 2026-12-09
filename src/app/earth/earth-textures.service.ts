@@ -45,7 +45,7 @@ export class EarthTexturesService {
     const cached = this.getCached(key);
     if (cached) return Promise.resolve(cached);
 
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const loader = new THREE.TextureLoader();
       loader.load(
         url,

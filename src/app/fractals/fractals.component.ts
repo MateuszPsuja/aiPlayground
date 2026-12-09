@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, HostListener, NgZone } from '@angular/core';
+import { Component, ElementRef, ViewChild, AfterViewInit, OnDestroy, NgZone } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -17,14 +17,14 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   private isCalculating = false;
 
   // Fractal settings
-  public maxIterations: number = 150;
-  public zoom: number = 300;
-  public offsetX: number = -0.745;
-  public offsetY: number = 0.1;
-  public fractalType: string = 'mandelbrot';
-  public colorScheme: string = 'lava';
-  public animate: boolean = false;
-  public pixelScale: number = 4;
+  public maxIterations = 150;
+  public zoom = 300;
+  public offsetX = -0.745;
+  public offsetY = 0.1;
+  public fractalType = 'mandelbrot';
+  public colorScheme = 'lava';
+  public animate = false;
+  public pixelScale = 4;
   public juliaParams = {
     real: -0.7,
     imag: 0.27015
@@ -34,9 +34,9 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   private isDragging = false;
   private lastMouseX = 0;
   private lastMouseY = 0;
-  private time: number = 0;
-  private lastFrameTime: number = 0;
-  private currentZoomScale: number = 1;
+  private time = 0;
+  private lastFrameTime = 0;
+  private currentZoomScale = 1;
   private tempCanvas = document.createElement('canvas');
 
   constructor(private ngZone: NgZone) {}
@@ -111,7 +111,7 @@ export class FractalsComponent implements AfterViewInit, OnDestroy {
   }
 
   updateCanvas(imageData: Uint8ClampedArray, width: number, height: number) {
-    const imgData = new ImageData(imageData as any, width, height);
+    const imgData = new ImageData(new Uint8ClampedArray(imageData), width, height);
     this.tempCanvas.width = width;
     this.tempCanvas.height = height;
     const tempCtx = this.tempCanvas.getContext('2d');
