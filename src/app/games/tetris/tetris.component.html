@@ -1,0 +1,157 @@
+<div class="tetris-page">
+  <header class="tetris-topbar">
+    <div class="tetris-heading">
+      <h1 class="tetris-title">Tetris</h1>
+      <p class="tetris-subtitle">Classic 10×20 · keyboard + touch</p>
+    </div>
+    <div class="tetris-topbar-actions">
+      <button type="button" class="tetris-icon-btn" (click)="togglePause()"
+        [attr.aria-label]="status === 'paused' ? 'Resume' : 'Pause'"
+        [attr.aria-pressed]="status === 'paused'">
+        @if (status === 'paused') {
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M7 4.8v14.4L19 12 7 4.8Z" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M6.5 5h3.2v14H6.5zM14.3 5h3.2v14h-3.2z" />
+          </svg>
+        }
+      </button>
+      <button type="button" class="tetris-icon-btn" (click)="restart()" aria-label="Restart game">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="1 4 1 10 7 10" />
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+        </svg>
+      </button>
+      <button type="button" class="tetris-icon-btn" (click)="toggleMute()"
+        [attr.aria-label]="muted ? 'Unmute sounds' : 'Mute sounds'" [attr.aria-pressed]="muted">
+        @if (muted) {
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" />
+            <line x1="16" y1="9" x2="21" y2="15" />
+            <line x1="21" y1="9" x2="16" y2="15" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        }
+      </button>
+    </div>
+  </header>
+
+  <div class="tetris-layout">
+    <div class="tetris-board-area" #boardWrap>
+      <div class="tetris-board-frame">
+        <canvas #boardCanvas class="tetris-board" aria-label="Tetris game board"></canvas>
+        @if (status === 'paused') {
+          <div class="tetris-overlay" role="status" aria-live="polite">
+            <h2 class="tetris-overlay-title">Paused</h2>
+            <p class="tetris-overlay-text">The board is frozen. Take a breath.</p>
+            <div class="tetris-overlay-actions">
+              <button type="button" class="tetris-btn tetris-btn-primary" (click)="togglePause()">Resume</button>
+              <button type="button" class="tetris-btn" (click)="restart()">Restart</button>
+            </div>
+          </div>
+        }
+        @if (status === 'gameover') {
+          <div class="tetris-overlay" role="alert" aria-live="assertive">
+            <h2 class="tetris-overlay-title">Game Over</h2>
+            <p class="tetris-overlay-text">Score {{ score }} · {{ lines }} lines · level {{ level }}</p>
+            <div class="tetris-overlay-actions">
+              <button type="button" class="tetris-btn tetris-btn-primary" (click)="restart()">Play again</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <aside class="tetris-side" aria-label="Tetris stats">
+      <section class="tetris-panel" aria-labelledby="tetris-score-heading">
+        <h2 class="tetris-eyebrow" id="tetris-score-heading">Score</h2>
+        <div class="tetris-score">{{ score }}</div>
+        <div class="tetris-stat-row">
+          <div class="tetris-stat">
+            <span class="tetris-stat-label">Lines</span>
+            <span class="tetris-stat-value">{{ lines }}</span>
+          </div>
+          <div class="tetris-stat">
+            <span class="tetris-stat-label">Level</span>
+            <span class="tetris-stat-value">{{ level }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="tetris-panel" aria-labelledby="tetris-next-heading">
+        <h2 class="tetris-eyebrow" id="tetris-next-heading">Next</h2>
+        <canvas #nextCanvas class="tetris-next-canvas" aria-label="Next piece preview"></canvas>
+      </section>
+
+      <section class="tetris-panel tetris-controls-panel" aria-labelledby="tetris-controls-heading">
+        <h2 class="tetris-eyebrow" id="tetris-controls-heading">Controls</h2>
+        <ul class="tetris-controls-list">
+          <li><span class="tetris-keys"><kbd>←</kbd><kbd>→</kbd></span> Move</li>
+          <li><span class="tetris-keys"><kbd>↑</kbd></span> Rotate</li>
+          <li><span class="tetris-keys"><kbd>↓</kbd></span> Soft drop</li>
+          <li><span class="tetris-keys"><kbd>Space</kbd></span> Hard drop</li>
+          <li><span class="tetris-keys"><kbd>P</kbd></span> Pause</li>
+          <li><span class="tetris-keys"><kbd>R</kbd></span> Restart</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <div class="tetris-touch-controls" aria-label="Touch controls">
+    <button type="button" class="tetris-touch-btn" aria-label="Move left"
+      (pointerdown)="startHoldRepeat('left')" (pointerup)="stopHoldRepeat()"
+      (pointerleave)="stopHoldRepeat()" (pointercancel)="stopHoldRepeat()"
+      (contextmenu)="$event.preventDefault()">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+    </button>
+    <button type="button" class="tetris-touch-btn" aria-label="Move right"
+      (pointerdown)="startHoldRepeat('right')" (pointerup)="stopHoldRepeat()"
+      (pointerleave)="stopHoldRepeat()" (pointercancel)="stopHoldRepeat()"
+      (contextmenu)="$event.preventDefault()">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 6 15 12 9 18" />
+      </svg>
+    </button>
+    <button type="button" class="tetris-touch-btn" aria-label="Rotate"
+      (pointerdown)="startHoldRepeat('rotate')" (pointerup)="stopHoldRepeat()"
+      (pointerleave)="stopHoldRepeat()" (pointercancel)="stopHoldRepeat()"
+      (contextmenu)="$event.preventDefault()">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.5 8a8.5 8.5 0 1 0 .7 5.5" />
+        <polyline points="21 3 21 8 16 8" />
+      </svg>
+    </button>
+    <button type="button" class="tetris-touch-btn" aria-label="Soft drop"
+      (pointerdown)="startHoldRepeat('soft')" (pointerup)="stopHoldRepeat()"
+      (pointerleave)="stopHoldRepeat()" (pointercancel)="stopHoldRepeat()"
+      (contextmenu)="$event.preventDefault()">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </button>
+    <button type="button" class="tetris-touch-btn" aria-label="Hard drop"
+      (pointerdown)="hardDrop()" (contextmenu)="$event.preventDefault()">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 4 12 10 18 4" />
+        <polyline points="6 12 12 18 18 12" />
+      </svg>
+    </button>
+  </div>
+</div>

@@ -17,5 +17,6 @@ export const routes: Routes = [
     { path: 'reportCalc', component: ReportCalcComponent },
     { path: 'experiment', component: ExperimentComponent },
     { path: 'real3d', component: Real3DComponent },
-    { path: 'text-generator', loadComponent: () => import('./text-generator/text-generator.component').then(m => m.TextGeneratorComponent) }
+    { path: 'text-generator', loadComponent: () => import('./text-generator/text-generator.component').then(m => m.TextGeneratorComponent) },
+    { path: 'games/tetris', loadComponent: () => import('./games/tetris/tetris.component').then(m => m.TetrisComponent) }
 ];

@@ -1,6 +1,6 @@
 # AiPlayground
 
-Interactive experiments in 3D, finance, and utilities — a collection of browser-based playgrounds built with Angular, Three.js, and Chart.js.
+Interactive experiments in 3D, finance, games, and utilities — a collection of browser-based playgrounds built with Angular, Three.js, and Chart.js.
 
 **Live demo:** [https://mateuszpsuja.github.io/aiPlayground/](https://mateuszpsuja.github.io/aiPlayground/)
 
@@ -17,6 +17,12 @@ Interactive experiments in 3D, finance, and utilities — a collection of browse
 | Real 3D | `/real3d` | Webcam face tracking drives a fully interactive 3D scene |
 | Fractals | `/fractals` | Mandelbrot and Julia sets with smooth zooming, rendered in a Web Worker |
 | 3D Text Generator | `/text-generator` | Extruded 3D text with procedural textures and animation effects |
+
+### Games
+
+| Page | Route | Description |
+| --- | --- | --- |
+| Tetris | `/games/tetris` | Classic 10×20 Tetris — keyboard + touch, synthesized sounds, score/level/next-piece |
 
 ### Finance
 

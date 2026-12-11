@@ -104,6 +104,24 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
       ]
     },
     {
+      id: 'games',
+      label: 'Games',
+      description:
+        'Small, polished browser games — keyboard or touch, no installs.',
+      art: HomeComponent.buildGamesArt(),
+      features: [
+        {
+          path: '/games/tetris',
+          title: 'Tetris',
+          description: 'Classic 10×20 Tetris — keyboard or touch, with synthesized sounds.',
+          iconPaths: [
+            'M4.5 6.5h15v4.5h-15Z',
+            'M10.5 11h3v7h-3Z'
+          ]
+        }
+      ]
+    },
+    {
       id: 'finance',
       label: 'Finance',
       description:
@@ -253,6 +271,28 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
     ]) {
       rects.push({ x: sx, y: sy, w: 1, h: 1, tone: 'faint' });
     }
+    return rects;
+  }
+
+  private static buildGamesArt(): PixelRect[] {
+    const rects: PixelRect[] = [];
+
+    // Motion lines above the falling piece.
+    rects.push({ x: 11, y: 2, w: 1, h: 3, tone: 'faint' });
+    rects.push({ x: 16, y: 1, w: 1, h: 4, tone: 'faint' });
+    rects.push({ x: 20, y: 2, w: 1, h: 3, tone: 'faint' });
+
+    // Falling T-tetromino.
+    rects.push({ x: 10, y: 6, w: 12, h: 3, tone: 'accent' });
+    rects.push({ x: 14, y: 9, w: 4, h: 3, tone: 'accent' });
+
+    // A small pile of locked blocks.
+    rects.push({ x: 6, y: 24, w: 4, h: 3, tone: 'dim' });
+    rects.push({ x: 12, y: 24, w: 4, h: 3, tone: 'faint' });
+    rects.push({ x: 18, y: 24, w: 4, h: 3, tone: 'dim' });
+
+    // Ground line.
+    rects.push({ x: 4, y: 27, w: 24, h: 1, tone: 'dim' });
     return rects;
   }
 
