@@ -18,5 +18,6 @@ export const routes: Routes = [
     { path: 'experiment', component: ExperimentComponent },
     { path: 'real3d', component: Real3DComponent },
     { path: 'text-generator', loadComponent: () => import('./text-generator/text-generator.component').then(m => m.TextGeneratorComponent) },
-    { path: 'games/tetris', loadComponent: () => import('./games/tetris/tetris.component').then(m => m.TetrisComponent) }
+    { path: 'games/tetris', loadComponent: () => import('./games/tetris/tetris.component').then(m => m.TetrisComponent) },
+    { path: 'games/jet-set-willy', loadComponent: () => import('./games/jet-set-willy/jet-set-willy.component').then(m => m.JetSetWillyComponent) }
 ];

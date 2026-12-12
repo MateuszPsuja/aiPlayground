@@ -23,6 +23,7 @@ Interactive experiments in 3D, finance, games, and utilities — a collection of
 | Page | Route | Description |
 | --- | --- | --- |
 | Tetris | `/games/tetris` | Classic 10×20 Tetris — keyboard + touch, synthesized sounds, score/level/next-piece |
+| Jet Set Willy | `/games/jet-set-willy` | ZX Spectrum-style side-scroller — ropes, stairs, guardians, glowing glasses, 8 lives |
 
 ### Finance
 
