@@ -118,16 +118,6 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
             'M4.5 6.5h15v4.5h-15Z',
             'M10.5 11h3v7h-3Z'
           ]
-        },
-        {
-          path: '/games/jet-set-willy',
-          title: 'Jet Set Willy',
-          description: 'ZX Spectrum-style side-scroller — ropes, stairs, guardians, and glowing glasses.',
-          iconPaths: [
-            'M3 20h18v2H3Z',
-            'M5 20V9l7-5 7 5v11',
-            'M9 20v-6h6v6'
-          ]
         }
       ]
     },
