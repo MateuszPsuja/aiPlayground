@@ -174,7 +174,7 @@ export class GameScene extends Scene {
       .setOrigin(0, 0)
       .setDepth(4);
     this.timeText = this.add
-      .text(WIDTH - 2, stripTop + 9, 'Time 7:00am', {
+      .text(WIDTH - 2, stripTop + 9, 'Time 00:00', {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: PALETTE[14],
@@ -189,13 +189,14 @@ export class GameScene extends Scene {
     this.itemsText.setText(`ITEMS COLLECTED ${String(this.glassesCollected).padStart(3, '0')}`);
   }
 
-  /** Original-style clock: starts at 7:00am and gains one minute every 5 seconds of play. */
+  /** Elapsed play timer: counts real seconds played; only advances while the game is running. */
   private updateGameTime(): void {
-    const totalMinutes = Math.floor(this.gameTime / 5);
-    const hour24 = 7 + Math.floor(totalMinutes / 60);
-    const minute = totalMinutes % 60;
-    const hour12 = ((hour24 - 1) % 12) + 1;
-    this.timeText.setText(`Time ${hour12}:${String(minute).padStart(2, '0')}am`);
+    const totalSeconds = Math.floor(this.gameTime);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    this.timeText.setText(
+      `Time ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+    );
   }
 
   private updateLivesStrip(): void {

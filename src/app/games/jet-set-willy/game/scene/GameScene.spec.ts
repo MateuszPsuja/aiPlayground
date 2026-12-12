@@ -166,6 +166,27 @@ describe('GameScene', () => {
     expect(s.titleObjects.length).toBe(0);
   });
 
+  it('renders the elapsed play timer as Time MM:SS', () => {
+    const s = scene as unknown as {
+      gameTime: number;
+      timeText: { text: string };
+      updateGameTime(): void;
+    };
+    s.gameTime = 27.4;
+    s.updateGameTime();
+    expect(s.timeText.text).toBe('Time 00:27');
+    s.gameTime = 125;
+    s.updateGameTime();
+    expect(s.timeText.text).toBe('Time 02:05');
+  });
+
+  it('resets the timer to Time 00:00 on restart', () => {
+    (scene as unknown as { gameTime: number }).gameTime = 90;
+    (scene as unknown as { restart(): void }).restart();
+    const s = scene as unknown as { timeText: { text: string } };
+    expect(s.timeText.text).toBe('Time 00:00');
+  });
+
   it('still has 24 collectibles in total', () => {
     expect(TOTAL_GLASSES).toBe(24);
   });
