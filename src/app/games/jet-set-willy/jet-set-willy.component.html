@@ -49,7 +49,10 @@
   <div class="willy-layout">
     <div class="willy-board-area">
       <div class="willy-board-frame">
-        <div #gameContainer class="willy-game-container" aria-label="Jet Set Willy game"></div>
+        <div #gameContainer class="willy-game-container"
+          [class.willy-game-container-title]="status === 'title'"
+          (pointerdown)="onGamePointerDown()"
+          aria-label="Jet Set Willy game"></div>
         @if (status === 'paused') {
           <div class="willy-overlay" role="status" aria-live="polite">
             <h2 class="willy-overlay-title">Paused</h2>

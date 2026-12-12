@@ -101,6 +101,10 @@
 .willy-board-frame {
   position: relative;
   display: inline-flex;
+  /* Displayed ~15% larger than the native 768x648 canvas; capped so it also
+     fits shorter viewports without forcing page scroll. */
+  width: min(100%, 884px);
+  max-width: calc((100vh - var(--header-h, 0px) - 130px) * 1.185);
   padding: 0.45rem;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
   border: 1px solid var(--border-subtle);
@@ -112,13 +116,20 @@
 
 .willy-game-container {
   display: block;
+  width: 100%;
   border-radius: 6px;
   background: #0b0f16;
 }
 
-.willy-game-container canvas {
+.willy-game-container-title {
+  cursor: pointer;
+}
+
+/* The canvas is injected by Phaser at runtime, so it carries no view-encapsulation
+   attribute; ::ng-deep is required for these rules to match. */
+::ng-deep .willy-game-container canvas {
   display: block;
-  max-width: 100%;
+  width: 100%;
   height: auto;
   image-rendering: pixelated;
 }

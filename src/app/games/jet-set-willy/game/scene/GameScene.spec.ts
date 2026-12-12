@@ -19,6 +19,8 @@ const soundStub = {
   roomTransition: jasmine.createSpy('roomTransition'),
   unlock: jasmine.createSpy('unlock'),
   setMute: jasmine.createSpy('setMute'),
+  startMusic: jasmine.createSpy('startMusic'),
+  stopMusic: jasmine.createSpy('stopMusic'),
 } as unknown as JetSoundService;
 
 describe('GameScene', () => {
@@ -131,7 +133,7 @@ describe('GameScene', () => {
     }
   });
 
-  it('registers the status-strip and decor textures', () => {
+  it('registers the status-strip, prop and tile textures', () => {
     const keys = [
       'player-0',
       'player-1',
@@ -140,11 +142,28 @@ describe('GameScene', () => {
       'willy-mini-2',
       'willy-mini-3',
       'snow',
-      'window',
+      'prop-window',
+      'prop-bathtub',
+      'prop-bed',
+      'tile-brick-orange',
+      'tile-tile-cyan',
+      'band-floor-13',
+      'step-13',
     ];
     for (const key of keys) {
       expect(scene.textures.exists(key)).toBeTrue();
     }
+  });
+
+  it('starts on the title screen and starts running via startGame', () => {
+    const s = scene as unknown as { status: string; titleObjects: unknown[] };
+    expect(s.status).toBe('title');
+    expect(statusEvents).toContain('title');
+    expect(s.titleObjects.length).toBeGreaterThan(0);
+    (scene as unknown as { startGame(): void }).startGame();
+    expect(s.status).toBe('running');
+    expect(statusEvents).toContain('running');
+    expect(s.titleObjects.length).toBe(0);
   });
 
   it('still has 24 collectibles in total', () => {

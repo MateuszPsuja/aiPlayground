@@ -29,12 +29,14 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
   private game: Phaser.Game | null = null;
   private scene: GameScene | null = null;
 
-  status: GameStatus = 'running';
+  status: GameStatus = 'title';
   lives = LIVES;
   glasses = 0;
   totalGlasses = TOTAL_GLASSES;
   muted = false;
   roomName = 'Bathroom';
+
+  private roomJumpTimer: number | null = null;
 
   get livesArray(): number[] {
     return Array.from({ length: LIVES }, (_, i) => i);
@@ -69,9 +71,36 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
         roundPixels: true,
       },
     });
+    this.scheduleRoomJumpFromQuery();
+  }
+
+  /** Dev/validation aid: `?room=<id>` starts the game and jumps straight to that room. */
+  private scheduleRoomJumpFromQuery(): void {
+    const roomId = new URLSearchParams(window.location.search).get('room');
+    if (!roomId || !this.scene) return;
+    const scene = this.scene;
+    const start = Date.now();
+    this.roomJumpTimer = window.setInterval(() => {
+      const collectibles = (scene as unknown as { collectibles?: unknown[] }).collectibles;
+      if (collectibles?.length) {
+        this.clearRoomJumpTimer();
+        scene.jumpToRoom(roomId);
+      } else if (Date.now() - start > 5000) {
+        this.clearRoomJumpTimer();
+      }
+    }, 50);
+  }
+
+  private clearRoomJumpTimer(): void {
+    if (this.roomJumpTimer !== null) {
+      clearInterval(this.roomJumpTimer);
+      this.roomJumpTimer = null;
+    }
   }
 
   ngOnDestroy(): void {
+    this.clearRoomJumpTimer();
+    this.sound.stopMusic();
     this.game?.destroy(true, false);
     this.game = null;
     this.scene = null;
@@ -79,12 +108,25 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
 
   togglePause(): void {
     this.sound.unlock();
+    if (this.status === 'title') {
+      this.scene?.startGame();
+      return;
+    }
     this.scene?.togglePause();
   }
 
   restart(): void {
     this.sound.unlock();
+    if (this.status === 'title') {
+      this.scene?.startGame();
+      return;
+    }
     this.scene?.restart();
+  }
+
+  onGamePointerDown(): void {
+    this.sound.unlock();
+    if (this.status === 'title') this.scene?.startGame();
   }
 
   toggleMute(): void {
@@ -139,6 +181,9 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
         break;
       case ' ':
         this.scene?.pressJump();
+        break;
+      case 'Enter':
+        this.scene?.startGame();
         break;
       case 'p':
       case 'P':

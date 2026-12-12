@@ -22,8 +22,8 @@ describe('JetSetWillyComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should start in running state with a fresh game', () => {
-    expect(component.status).toBe('running');
+  it('should start on the title screen with a fresh game', () => {
+    expect(component.status).toBe('title');
     expect(component.lives).toBe(LIVES);
     expect(component.glasses).toBe(0);
     expect(component.totalGlasses).toBe(TOTAL_GLASSES);

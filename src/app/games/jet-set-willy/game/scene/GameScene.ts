@@ -1,14 +1,13 @@
 import { Scene } from 'phaser';
 import type { GameObjects } from 'phaser';
 import { JetSoundService } from '../sound.service';
-import { createTextures } from '../textures';
+import { createTextures, makeCanvas } from '../textures';
 import {
   TILE,
   COLS,
   ROWS,
   WIDTH,
   HEIGHT,
-  STRIP_ROWS,
   STRIP_TOP_ROW,
   SCALE,
   DESIGN_W,
@@ -31,7 +30,7 @@ import {
 import { ROOM_MAP, TOTAL_GLASSES } from '../rooms';
 import type { RoomDef, ExitDirection } from '../rooms';
 
-export type GameStatus = 'running' | 'paused' | 'gameover' | 'won';
+export type GameStatus = 'title' | 'running' | 'paused' | 'gameover' | 'won';
 
 export interface GameEvents {
   onLivesChanged: (lives: number) => void;
@@ -98,6 +97,7 @@ const CLIMB_SPEED = 24;
 const PUMP_RATE = 5;
 const GUARDIAN_SPEED = 28;
 const LAND_SPEED = 250;
+const ROPE_REGRAB_COOLDOWN = 0.35;
 
 export class GameScene extends Scene {
   private room!: RoomDef;
@@ -108,19 +108,23 @@ export class GameScene extends Scene {
   private hazards: HazardState[] = [];
   private collectibles: CollectibleState[] = [];
   private collectedIds = new Set<string>();
-  private staticGraphics!: GameObjects.Graphics;
+  private staticImage: GameObjects.Image | null = null;
   private playerSprite!: GameObjects.Image;
-  private decorSprites: GameObjects.Image[] = [];
+  private propSprites: GameObjects.Image[] = [];
   private roomNameText!: GameObjects.Text;
   private itemsText!: GameObjects.Text;
+  private timeText!: GameObjects.Text;
   private lifeSprites: GameObjects.Image[] = [];
+  private titleObjects: GameObjects.GameObject[] = [];
 
   private lives = LIVES;
   private glassesCollected = 0;
-  private status: GameStatus = 'running';
+  private status: GameStatus = 'title';
+  private gameTime = 0;
   private jumpBuffer = 0;
   private jumpReleased = false;
   private coyote = 0;
+  private ropeCooldown = 0;
   private inputState = { left: false, right: false, climbUp: false, climbDown: false };
   private prevInputState = { left: false, right: false };
   private facing = 1;
@@ -142,13 +146,13 @@ export class GameScene extends Scene {
     // top-left of the zoomed view at the top-left of the 256x216 design buffer.
     this.cameras.main.setScroll((-DESIGN_W * (SCALE - 1)) / 2, (-DESIGN_H * (SCALE - 1)) / 2);
     this.cameras.main.setBackgroundColor(paletteNum(0));
-    this.staticGraphics = this.add.graphics();
-    this.staticGraphics.setDepth(0);
     this.playerSprite = this.add.image(0, 0, 'player-0');
     this.playerSprite.setOrigin(0, 0);
     this.playerSprite.setDepth(5);
     this.buildStatusStrip();
     this.loadRoom('bathroom', null);
+    this.setStatus('title');
+    this.drawTitleOverlay();
   }
 
   private buildStatusStrip(): void {
@@ -169,12 +173,29 @@ export class GameScene extends Scene {
       })
       .setOrigin(0, 0)
       .setDepth(4);
+    this.timeText = this.add
+      .text(WIDTH - 2, stripTop + 9, 'Time 7:00am', {
+        fontFamily: 'monospace',
+        fontSize: '8px',
+        color: PALETTE[14],
+      })
+      .setOrigin(1, 0)
+      .setDepth(4);
     this.updateItemsStrip();
     this.updateLivesStrip();
   }
 
   private updateItemsStrip(): void {
     this.itemsText.setText(`ITEMS COLLECTED ${String(this.glassesCollected).padStart(3, '0')}`);
+  }
+
+  /** Original-style clock: starts at 7:00am and gains one minute every 5 seconds of play. */
+  private updateGameTime(): void {
+    const totalMinutes = Math.floor(this.gameTime / 5);
+    const hour24 = 7 + Math.floor(totalMinutes / 60);
+    const minute = totalMinutes % 60;
+    const hour12 = ((hour24 - 1) % 12) + 1;
+    this.timeText.setText(`Time ${hour12}:${String(minute).padStart(2, '0')}am`);
   }
 
   private updateLivesStrip(): void {
@@ -192,7 +213,10 @@ export class GameScene extends Scene {
   override update(time: number, delta: number): void {
     if (this.status !== 'running') return;
     const dt = Math.min(delta / 1000, 1 / 30);
+    this.gameTime += dt;
+    this.updateGameTime();
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    this.ropeCooldown = Math.max(0, this.ropeCooldown - dt);
     const pressedLeft = this.inputState.left && !this.prevInputState.left;
     const pressedRight = this.inputState.right && !this.prevInputState.right;
     this.prevInputState.left = this.inputState.left;
@@ -210,7 +234,7 @@ export class GameScene extends Scene {
     this.updateTransitions();
     if (this.inputState.right && !this.inputState.left) this.facing = 1;
     else if (this.inputState.left && !this.inputState.right) this.facing = -1;
-    this.updateVisuals(dt);
+    this.updateVisuals(time, dt);
   }
 
   // ------------------------------------------------------------------
@@ -234,6 +258,10 @@ export class GameScene extends Scene {
   }
 
   pressJump(): void {
+    if (this.status === 'title') {
+      this.startGame();
+      return;
+    }
     if (this.status !== 'running') return;
     this.jumpBuffer = JUMP_BUFFER_TIME;
     this.jumpReleased = false;
@@ -251,13 +279,74 @@ export class GameScene extends Scene {
     }
   }
 
+  startGame(): void {
+    if (this.status !== 'title') return;
+    this.clearTitleOverlay();
+    this.setStatus('running');
+  }
+
+  /** Dev/validation aid: jump straight to a room (starts the game if on the title screen). */
+  jumpToRoom(roomId: string): void {
+    if (this.status === 'title') this.startGame();
+    this.loadRoom(roomId, null);
+  }
+
+  private drawTitleOverlay(): void {
+    const g = this.add.graphics();
+    g.setDepth(10);
+    g.fillStyle(paletteNum(0), 1);
+    g.fillRect(0, 0, WIDTH, DESIGN_H);
+    // Isometric 3D mark: cyan top, green left, blue right faces.
+    const cx = WIDTH / 2;
+    const cy = 48;
+    const s = 14;
+    g.fillStyle(paletteNum(13), 1);
+    g.fillTriangle(cx, cy - s / 2, cx + s, cy, cx, cy + s / 2);
+    g.fillTriangle(cx, cy - s / 2, cx, cy + s / 2, cx - s, cy);
+    g.fillStyle(paletteNum(12), 1);
+    g.fillTriangle(cx - s, cy, cx, cy + s / 2, cx, cy + s * 1.5);
+    g.fillTriangle(cx - s, cy, cx, cy + s * 1.5, cx - s, cy + s);
+    g.fillStyle(paletteNum(9), 1);
+    g.fillTriangle(cx + s, cy, cx, cy + s / 2, cx, cy + s * 1.5);
+    g.fillTriangle(cx + s, cy, cx, cy + s * 1.5, cx + s, cy + s);
+
+    const titleStyle = {
+      fontFamily: 'monospace',
+      fontSize: '26px',
+      fontStyle: 'bold',
+      color: PALETTE[10],
+    };
+    const jet = this.add.text(WIDTH / 2, 88, 'JET SET', titleStyle).setOrigin(0.5).setDepth(11);
+    jet.setShadow(2, 2, PALETTE[2], 0, true, true);
+    const willy = this.add.text(WIDTH / 2, 118, 'WILLY', titleStyle).setOrigin(0.5).setDepth(11);
+    willy.setShadow(2, 2, PALETTE[2], 0, true, true);
+    const press = this.add
+      .text(WIDTH / 2, 168, '++++ Press ENTER to Start ++++', {
+        fontFamily: 'monospace',
+        fontSize: '9px',
+        color: PALETTE[14],
+      })
+      .setOrigin(0.5)
+      .setDepth(11);
+    this.tweens.add({ targets: press, alpha: 0.15, duration: 450, yoyo: true, repeat: -1 });
+    this.titleObjects = [g, jet, willy, press];
+  }
+
+  private clearTitleOverlay(): void {
+    this.tweens.killTweensOf(this.titleObjects);
+    this.titleObjects.forEach(o => o.destroy());
+    this.titleObjects = [];
+  }
+
   restart(): void {
     this.lives = LIVES;
     this.glassesCollected = 0;
+    this.gameTime = 0;
     this.collectedIds.clear();
     this.gameEvents.onLivesChanged(this.lives);
     this.gameEvents.onGlassesChanged(0, TOTAL_GLASSES);
     this.updateItemsStrip();
+    this.updateGameTime();
     this.updateLivesStrip();
     this.setStatus('running');
     this.loadRoom('bathroom', null);
@@ -276,7 +365,7 @@ export class GameScene extends Scene {
     this.cameras.main.setBackgroundColor(paletteNum(room.theme.paper));
     this.clearRoomEntities();
     this.buildStaticTiles(room);
-    this.placeDecor(room);
+    this.placeProps(room);
 
     this.ropes = room.ropes.map(rope => this.createRope(rope));
     this.guardians = room.guardians.map(g => this.createGuardian(g));
@@ -296,97 +385,57 @@ export class GameScene extends Scene {
     this.guardians.forEach(g => g.sprite.destroy());
     this.hazards.forEach(h => h.sprite.destroy());
     this.collectibles.forEach(c => c.sprite.destroy());
-    this.decorSprites.forEach(d => d.destroy());
+    this.propSprites.forEach(d => d.destroy());
     this.ropes = [];
     this.guardians = [];
     this.hazards = [];
     this.collectibles = [];
-    this.decorSprites = [];
-    this.staticGraphics?.clear();
+    this.propSprites = [];
+    this.staticImage?.destroy();
+    this.staticImage = null;
   }
 
+  /** Bakes the room's wall/floor/step tiles into one canvas texture and shows it as a single image. */
   private buildStaticTiles(room: RoomDef): void {
-    this.staticGraphics.clear();
-    const { paper, wall, shelf } = room.theme;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const ch = room.map[r][c];
-        if (ch === '.') continue;
-        const x = c * TILE;
-        const y = r * TILE;
-        if (ch === '#') {
-          this.staticGraphics.fillStyle(paletteNum(paper), 1);
-          this.staticGraphics.fillRect(x, y, TILE, TILE);
-          this.staticGraphics.fillStyle(paletteNum(wall), 1);
-          for (let py = 0; py < TILE; py++) {
-            for (let px = 0; px < TILE; px++) {
-              if ((px + py) % 2 === 0) {
-                this.staticGraphics.fillRect(x + px, y + py, 1, 1);
-              }
-            }
-          }
-          const above = r > 0 ? room.map[r - 1][c] : '.';
-          if (above === '.') {
-            this.staticGraphics.fillStyle(paletteNum(14), 1);
-            this.staticGraphics.fillRect(x, y, TILE, 1);
-          }
-        } else if (ch === '=') {
-          this.staticGraphics.fillStyle(paletteNum(shelf), 1);
-          this.staticGraphics.fillRect(x, y, TILE, 1);
-          this.staticGraphics.fillStyle(paletteNum(paper), 1);
-          this.staticGraphics.fillRect(x, y + 1, TILE, 1);
-          this.staticGraphics.fillStyle(paletteNum(shelf), 1);
-          for (let px = 0; px < TILE; px++) {
-            if (px % 2 === 0) {
-              this.staticGraphics.fillRect(x + px, y + 1, 1, 1);
-            }
-          }
-        } else if (ch === 'S') {
-          this.staticGraphics.fillStyle(paletteNum(shelf), 1);
-          this.staticGraphics.fillRect(x, y, TILE, 2);
-          for (let py = 2; py < TILE; py++) {
-            for (let px = 0; px < TILE; px++) {
-              if ((px + py) % 2 === 0) {
-                this.staticGraphics.fillRect(x + px, y + py, 1, 1);
-              }
-            }
+    const key = `room-static-${room.id}`;
+    if (!this.textures.exists(key)) {
+      const { canvas, ctx } = makeCanvas(WIDTH, DESIGN_H);
+      ctx.clearRect(0, 0, WIDTH, DESIGN_H);
+      const wallKey = room.theme.wallStyle ?? 'tile-brick-orange';
+      const floorKey = room.theme.floorStyle ?? 'band-floor-14';
+      const stepKey = room.theme.stepStyle ?? 'step-14';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const ch = room.map[r][c];
+          if (ch === '.') continue;
+          const texKey = ch === '#' ? wallKey : ch === '=' ? floorKey : stepKey;
+          const source = this.textures.get(texKey).getSourceImage();
+          ctx.drawImage(source as unknown as CanvasImageSource, c * TILE, r * TILE);
+          if (ch === '#' && (r === 0 || room.map[r - 1][c] === '.')) {
+            ctx.fillStyle = PALETTE[14];
+            ctx.fillRect(c * TILE, r * TILE, TILE, 1);
           }
         }
       }
+      ctx.fillStyle = PALETTE[0];
+      ctx.fillRect(0, HEIGHT, WIDTH, DESIGN_H - HEIGHT);
+      this.textures.addCanvas(key, canvas);
     }
-    this.staticGraphics.fillStyle(paletteNum(0), 1);
-    this.staticGraphics.fillRect(0, STRIP_TOP_ROW * TILE, WIDTH, STRIP_ROWS * TILE);
+    this.staticImage = this.add.image(0, 0, key);
+    this.staticImage.setOrigin(0, 0);
+    this.staticImage.setDepth(0);
   }
 
-  private placeDecor(room: RoomDef): void {
-    const decor = room.theme.decor ?? [];
-    if (!decor.length) return;
-    const blocked = new Set<string>();
-    for (const c of room.collectibles) {
-      blocked.add(`${c.col},${c.row}`);
-    }
-    blocked.add(`${room.spawn.col},${room.spawn.row}`);
-    blocked.add(`${room.spawn.col},${room.spawn.row + 1}`);
-    const candidates: { col: number; row: number }[] = [];
-    for (let r = 2; r < ROWS - 1; r++) {
-      for (let c = 1; c < COLS - 1; c++) {
-        if (room.map[r][c] !== '.') continue;
-        if (blocked.has(`${c},${r}`)) continue;
-        candidates.push({ col: c, row: r });
-      }
-    }
-    if (!candidates.length) return;
-    decor.forEach((glyph, i) => {
-      const idx = Math.min(
-        Math.floor(((i + 0.5) * candidates.length) / decor.length),
-        candidates.length - 1
-      );
-      const cell = candidates[idx];
-      const sprite = this.add.image(cell.col * TILE, cell.row * TILE, glyph);
+  private placeProps(room: RoomDef): void {
+    for (const prop of room.props) {
+      const sprite = this.add.image(prop.col * TILE, prop.row * TILE, prop.sprite);
       sprite.setOrigin(0, 0);
       sprite.setDepth(1);
-      this.decorSprites.push(sprite);
-    });
+      if (prop.len && prop.len * TILE > sprite.width) {
+        sprite.setDisplaySize(prop.len * TILE, sprite.height);
+      }
+      this.propSprites.push(sprite);
+    }
   }
 
   private createRope(rope: { col: number; row: number; length: number; maxLength: number; initialAngle: number }): RopeState {
@@ -487,6 +536,7 @@ export class GameScene extends Scene {
       y = this.room.spawn.row * TILE;
     }
     this.player = { x, y, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H, grounded: false, grabbed: null };
+    this.ropeCooldown = 0;
   }
 
   // ------------------------------------------------------------------
@@ -618,7 +668,7 @@ export class GameScene extends Scene {
   // ------------------------------------------------------------------
 
   private tryGrab(): void {
-    if (this.player.grabbed) return;
+    if (this.player.grabbed || this.ropeCooldown > 0) return;
     const inputDir = (this.inputState.right ? 1 : 0) - (this.inputState.left ? 1 : 0);
     for (const rope of this.ropes) {
       if (!this.playerOverlapsRope(rope)) continue;
@@ -646,6 +696,7 @@ export class GameScene extends Scene {
     this.player.grabbed = null;
     this.player.vx = vx;
     this.player.vy = vy;
+    this.ropeCooldown = ROPE_REGRAB_COOLDOWN;
     this.gameSound.release();
   }
 
@@ -956,9 +1007,16 @@ export class GameScene extends Scene {
   private setStatus(status: GameStatus): void {
     this.status = status;
     this.gameEvents.onStatusChanged(status);
+    if (status === 'title') {
+      this.gameSound.startMusic('title');
+    } else if (status === 'running') {
+      this.gameSound.startMusic('game');
+    } else {
+      this.gameSound.stopMusic();
+    }
   }
 
-  private updateVisuals(dt: number): void {
+  private updateVisuals(time: number, dt: number): void {
     const p = this.player;
     this.playerSprite.setPosition(p.x - 1, p.y - 1);
     const moving = Math.abs(p.vx) > 1 && p.grounded && !p.grabbed;
@@ -975,5 +1033,8 @@ export class GameScene extends Scene {
     this.playerSprite.setTexture(this.walkFrame === 0 ? 'player-0' : 'player-1');
     this.playerSprite.setFlipX(this.facing === -1);
     for (const rope of this.ropes) this.renderRope(rope);
+    for (const h of this.hazards) {
+      if (h.type === 'candle') h.sprite.setAlpha(0.75 + 0.25 * Math.sin(time / 70 + h.col * 2.1));
+    }
   }
 }
