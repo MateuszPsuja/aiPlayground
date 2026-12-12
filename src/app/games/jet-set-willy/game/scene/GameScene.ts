@@ -8,6 +8,11 @@ import {
   ROWS,
   WIDTH,
   HEIGHT,
+  STRIP_ROWS,
+  STRIP_TOP_ROW,
+  SCALE,
+  DESIGN_W,
+  DESIGN_H,
   LIVES,
   GRAVITY,
   JUMP_VELOCITY,
@@ -105,6 +110,10 @@ export class GameScene extends Scene {
   private collectedIds = new Set<string>();
   private staticGraphics!: GameObjects.Graphics;
   private playerSprite!: GameObjects.Image;
+  private decorSprites: GameObjects.Image[] = [];
+  private roomNameText!: GameObjects.Text;
+  private itemsText!: GameObjects.Text;
+  private lifeSprites: GameObjects.Image[] = [];
 
   private lives = LIVES;
   private glassesCollected = 0;
@@ -114,6 +123,9 @@ export class GameScene extends Scene {
   private coyote = 0;
   private inputState = { left: false, right: false, climbUp: false, climbDown: false };
   private prevInputState = { left: false, right: false };
+  private facing = 1;
+  private animTimer = 0;
+  private walkFrame = 0;
 
   constructor(
     private readonly gameSound: JetSoundService,
@@ -124,11 +136,57 @@ export class GameScene extends Scene {
 
   create(): void {
     createTextures(this);
+    this.cameras.main.setZoom(SCALE);
+    this.cameras.main.setRoundPixels(true);
+    // Zoom scales around the camera centre, so shift the scroll to put the
+    // top-left of the zoomed view at the top-left of the 256x216 design buffer.
+    this.cameras.main.setScroll((-DESIGN_W * (SCALE - 1)) / 2, (-DESIGN_H * (SCALE - 1)) / 2);
     this.cameras.main.setBackgroundColor(paletteNum(0));
     this.staticGraphics = this.add.graphics();
-    this.playerSprite = this.add.image(0, 0, 'player');
+    this.staticGraphics.setDepth(0);
+    this.playerSprite = this.add.image(0, 0, 'player-0');
     this.playerSprite.setOrigin(0, 0);
+    this.playerSprite.setDepth(5);
+    this.buildStatusStrip();
     this.loadRoom('bathroom', null);
+  }
+
+  private buildStatusStrip(): void {
+    const stripTop = STRIP_TOP_ROW * TILE;
+    this.roomNameText = this.add
+      .text(WIDTH / 2, stripTop + 1, '', {
+        fontFamily: 'monospace',
+        fontSize: '8px',
+        color: PALETTE[14],
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(4);
+    this.itemsText = this.add
+      .text(2, stripTop + 9, '', {
+        fontFamily: 'monospace',
+        fontSize: '8px',
+        color: '#ffffff',
+      })
+      .setOrigin(0, 0)
+      .setDepth(4);
+    this.updateItemsStrip();
+    this.updateLivesStrip();
+  }
+
+  private updateItemsStrip(): void {
+    this.itemsText.setText(`ITEMS COLLECTED ${String(this.glassesCollected).padStart(3, '0')}`);
+  }
+
+  private updateLivesStrip(): void {
+    this.lifeSprites.forEach(sprite => sprite.destroy());
+    this.lifeSprites = [];
+    const stripTop = STRIP_TOP_ROW * TILE;
+    for (let i = 0; i < this.lives; i++) {
+      const sprite = this.add.image(4 + i * 10, stripTop + 16, `willy-mini-${i % 4}`);
+      sprite.setOrigin(0, 0);
+      sprite.setDepth(4);
+      this.lifeSprites.push(sprite);
+    }
   }
 
   override update(time: number, delta: number): void {
@@ -150,7 +208,9 @@ export class GameScene extends Scene {
     this.updateCollectibles(time, dt);
     this.updateHazards();
     this.updateTransitions();
-    this.updateVisuals();
+    if (this.inputState.right && !this.inputState.left) this.facing = 1;
+    else if (this.inputState.left && !this.inputState.right) this.facing = -1;
+    this.updateVisuals(dt);
   }
 
   // ------------------------------------------------------------------
@@ -197,6 +257,8 @@ export class GameScene extends Scene {
     this.collectedIds.clear();
     this.gameEvents.onLivesChanged(this.lives);
     this.gameEvents.onGlassesChanged(0, TOTAL_GLASSES);
+    this.updateItemsStrip();
+    this.updateLivesStrip();
     this.setStatus('running');
     this.loadRoom('bathroom', null);
   }
@@ -211,8 +273,10 @@ export class GameScene extends Scene {
     this.room = room;
     this.entryDirection = entryDirection;
 
+    this.cameras.main.setBackgroundColor(paletteNum(room.theme.paper));
     this.clearRoomEntities();
     this.buildStaticTiles(room);
+    this.placeDecor(room);
 
     this.ropes = room.ropes.map(rope => this.createRope(rope));
     this.guardians = room.guardians.map(g => this.createGuardian(g));
@@ -220,6 +284,7 @@ export class GameScene extends Scene {
     this.collectibles = room.collectibles.map((c, i) => this.createCollectible(c, i));
 
     this.spawnPlayer(entryDirection);
+    this.roomNameText.setText(room.name.toUpperCase());
     this.gameEvents.onRoomChanged(room.id, room.name);
   }
 
@@ -231,15 +296,18 @@ export class GameScene extends Scene {
     this.guardians.forEach(g => g.sprite.destroy());
     this.hazards.forEach(h => h.sprite.destroy());
     this.collectibles.forEach(c => c.sprite.destroy());
+    this.decorSprites.forEach(d => d.destroy());
     this.ropes = [];
     this.guardians = [];
     this.hazards = [];
     this.collectibles = [];
+    this.decorSprites = [];
     this.staticGraphics?.clear();
   }
 
   private buildStaticTiles(room: RoomDef): void {
     this.staticGraphics.clear();
+    const { paper, wall, shelf } = room.theme;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const ch = room.map[r][c];
@@ -247,32 +315,87 @@ export class GameScene extends Scene {
         const x = c * TILE;
         const y = r * TILE;
         if (ch === '#') {
-          this.staticGraphics.fillStyle(paletteNum(7), 1);
+          this.staticGraphics.fillStyle(paletteNum(paper), 1);
           this.staticGraphics.fillRect(x, y, TILE, TILE);
-          this.staticGraphics.fillStyle(paletteNum(8), 1);
-          this.staticGraphics.fillRect(x, y + TILE - 1, TILE, 1);
-          this.staticGraphics.fillStyle(paletteNum(14), 0.35);
-          this.staticGraphics.fillRect(x, y, TILE, 1);
+          this.staticGraphics.fillStyle(paletteNum(wall), 1);
+          for (let py = 0; py < TILE; py++) {
+            for (let px = 0; px < TILE; px++) {
+              if ((px + py) % 2 === 0) {
+                this.staticGraphics.fillRect(x + px, y + py, 1, 1);
+              }
+            }
+          }
+          const above = r > 0 ? room.map[r - 1][c] : '.';
+          if (above === '.') {
+            this.staticGraphics.fillStyle(paletteNum(14), 1);
+            this.staticGraphics.fillRect(x, y, TILE, 1);
+          }
         } else if (ch === '=') {
-          this.staticGraphics.fillStyle(paletteNum(6), 1);
-          this.staticGraphics.fillRect(x, y, TILE, TILE);
-          this.staticGraphics.fillStyle(paletteNum(14), 1);
-          this.staticGraphics.fillRect(x, y, TILE, 2);
+          this.staticGraphics.fillStyle(paletteNum(shelf), 1);
+          this.staticGraphics.fillRect(x, y, TILE, 1);
+          this.staticGraphics.fillStyle(paletteNum(paper), 1);
+          this.staticGraphics.fillRect(x, y + 1, TILE, 1);
+          this.staticGraphics.fillStyle(paletteNum(shelf), 1);
+          for (let px = 0; px < TILE; px++) {
+            if (px % 2 === 0) {
+              this.staticGraphics.fillRect(x + px, y + 1, 1, 1);
+            }
+          }
         } else if (ch === 'S') {
-          this.staticGraphics.fillStyle(paletteNum(5), 1);
-          this.staticGraphics.fillRect(x, y, TILE, TILE);
-          this.staticGraphics.fillStyle(paletteNum(13), 1);
+          this.staticGraphics.fillStyle(paletteNum(shelf), 1);
           this.staticGraphics.fillRect(x, y, TILE, 2);
+          for (let py = 2; py < TILE; py++) {
+            for (let px = 0; px < TILE; px++) {
+              if ((px + py) % 2 === 0) {
+                this.staticGraphics.fillRect(x + px, y + py, 1, 1);
+              }
+            }
+          }
         }
       }
     }
+    this.staticGraphics.fillStyle(paletteNum(0), 1);
+    this.staticGraphics.fillRect(0, STRIP_TOP_ROW * TILE, WIDTH, STRIP_ROWS * TILE);
+  }
+
+  private placeDecor(room: RoomDef): void {
+    const decor = room.theme.decor ?? [];
+    if (!decor.length) return;
+    const blocked = new Set<string>();
+    for (const c of room.collectibles) {
+      blocked.add(`${c.col},${c.row}`);
+    }
+    blocked.add(`${room.spawn.col},${room.spawn.row}`);
+    blocked.add(`${room.spawn.col},${room.spawn.row + 1}`);
+    const candidates: { col: number; row: number }[] = [];
+    for (let r = 2; r < ROWS - 1; r++) {
+      for (let c = 1; c < COLS - 1; c++) {
+        if (room.map[r][c] !== '.') continue;
+        if (blocked.has(`${c},${r}`)) continue;
+        candidates.push({ col: c, row: r });
+      }
+    }
+    if (!candidates.length) return;
+    decor.forEach((glyph, i) => {
+      const idx = Math.min(
+        Math.floor(((i + 0.5) * candidates.length) / decor.length),
+        candidates.length - 1
+      );
+      const cell = candidates[idx];
+      const sprite = this.add.image(cell.col * TILE, cell.row * TILE, glyph);
+      sprite.setOrigin(0, 0);
+      sprite.setDepth(1);
+      this.decorSprites.push(sprite);
+    });
   }
 
   private createRope(rope: { col: number; row: number; length: number; maxLength: number; initialAngle: number }): RopeState {
     const anchorX = (rope.col + 0.5) * TILE;
     const anchorY = rope.row * TILE + TILE;
     const line = this.add.graphics();
+    line.setDepth(2);
     const anchorDot = this.add.circle(anchorX, anchorY, 2, paletteNum(14));
+    anchorDot.setDepth(2);
     const state: RopeState = {
       col: rope.col,
       row: rope.row,
@@ -293,22 +416,26 @@ export class GameScene extends Scene {
     rope.line.clear();
     const endX = rope.anchorX + rope.length * Math.sin(rope.theta);
     const endY = rope.anchorY + rope.length * Math.cos(rope.theta);
-    rope.line.lineStyle(2, paletteNum(7), 1);
-    rope.line.beginPath();
-    rope.line.moveTo(rope.anchorX, rope.anchorY);
-    rope.line.lineTo(endX, endY);
-    rope.line.strokePath();
-    rope.line.lineStyle(1, paletteNum(14), 0.7);
-    rope.line.beginPath();
-    rope.line.moveTo(rope.anchorX, rope.anchorY);
-    rope.line.lineTo(endX, endY);
-    rope.line.strokePath();
+    const dx = endX - rope.anchorX;
+    const dy = endY - rope.anchorY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1) return;
+    const stepX = (dx / dist) * 4;
+    const stepY = (dy / dist) * 4;
+    const steps = Math.floor(dist / 4);
+    for (let i = 0; i <= steps; i++) {
+      const px = rope.anchorX + stepX * i;
+      const py = rope.anchorY + stepY * i;
+      rope.line.fillStyle(i % 2 === 0 ? paletteNum(14) : 0xffffff, 1);
+      rope.line.fillRect(px - 1, py - 1, 2, 2);
+    }
   }
 
   private createGuardian(g: { col: number; row: number; type: 'patrol-h' | 'patrol-v' | 'bounce'; range: [number, number] }): GuardianState {
     const texture = g.type === 'bounce' ? 'guardian-bounce' : 'guardian-patrol';
     const sprite = this.add.image(g.col * TILE + 1, g.row * TILE - 1, texture);
     sprite.setOrigin(0, 0);
+    sprite.setDepth(3);
     return {
       col: g.col,
       row: g.row,
@@ -326,6 +453,7 @@ export class GameScene extends Scene {
     const texture = h.type === 'spikes' ? 'spikes' : 'candle';
     const sprite = this.add.image(h.col * TILE, h.row * TILE + (h.type === 'spikes' ? 2 : 0), texture);
     sprite.setOrigin(0, 0);
+    sprite.setDepth(3);
     return { col: h.col, row: h.row, type: h.type, sprite };
   }
 
@@ -333,6 +461,7 @@ export class GameScene extends Scene {
     const id = `${this.room.id}:${index}`;
     const sprite = this.add.image(c.col * TILE + 4, c.row * TILE + 4, c.type);
     sprite.setOrigin(0.5, 0.5);
+    sprite.setDepth(3);
     const collected = this.collectedIds.has(id);
     sprite.setVisible(!collected);
     return { id, col: c.col, row: c.row, type: c.type, sprite, collected };
@@ -702,6 +831,7 @@ export class GameScene extends Scene {
         c.sprite.setVisible(false);
         this.glassesCollected++;
         this.gameEvents.onGlassesChanged(this.glassesCollected, TOTAL_GLASSES);
+        this.updateItemsStrip();
         this.gameSound.pickup();
         this.spawnSparkle(cx + 4, cy + 4, 6);
         if (this.glassesCollected >= TOTAL_GLASSES) {
@@ -737,6 +867,7 @@ export class GameScene extends Scene {
       const angle = Math.random() * Math.PI * 2;
       const dist = 3 + Math.random() * 6;
       const sprite = this.add.image(x, y, 'sparkle');
+      sprite.setDepth(4);
       sprite.setScale(0.4 + Math.random() * 0.5);
       const targetX = x + Math.cos(angle) * dist;
       const targetY = y + Math.sin(angle) * dist;
@@ -756,6 +887,7 @@ export class GameScene extends Scene {
     if (this.status !== 'running') return;
     this.lives--;
     this.gameEvents.onLivesChanged(this.lives);
+    this.updateLivesStrip();
     if (this.lives <= 0) {
       this.setStatus('gameover');
       this.gameSound.gameOver();
@@ -826,9 +958,22 @@ export class GameScene extends Scene {
     this.gameEvents.onStatusChanged(status);
   }
 
-  private updateVisuals(): void {
+  private updateVisuals(dt: number): void {
     const p = this.player;
-    this.playerSprite.setPosition(p.x, p.y);
+    this.playerSprite.setPosition(p.x - 1, p.y - 1);
+    const moving = Math.abs(p.vx) > 1 && p.grounded && !p.grabbed;
+    if (moving) {
+      this.animTimer += dt;
+      if (this.animTimer >= 0.15) {
+        this.animTimer = 0;
+        this.walkFrame = 1 - this.walkFrame;
+      }
+    } else {
+      this.animTimer = 0;
+      this.walkFrame = 0;
+    }
+    this.playerSprite.setTexture(this.walkFrame === 0 ? 'player-0' : 'player-1');
+    this.playerSprite.setFlipX(this.facing === -1);
     for (const rope of this.ropes) this.renderRope(rope);
   }
 }

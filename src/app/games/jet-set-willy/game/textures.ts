@@ -1,15 +1,38 @@
 import type { Scene } from 'phaser';
+import { PALETTE } from './constants';
+
+type PixelPalette = Record<string, string>;
+
+const PIXEL_PALETTE: PixelPalette = {
+  W: '#ffffff', // bright white
+  E: PALETTE[0], // black
+  K: PALETTE[0], // black
+  Y: PALETTE[14], // bright yellow
+  B: PALETTE[9], // bright blue
+  C: PALETTE[13], // bright cyan
+  G: PALETTE[12], // bright green
+  R: PALETTE[10], // bright red
+  M: PALETTE[11], // bright magenta
+};
+
+const LIVES_COLORS = [PALETTE[14], PALETTE[13], PALETTE[12], PALETTE[11]];
 
 /** Draws every sprite used by the game onto offscreen canvases and registers them as Phaser textures. */
 export function createTextures(scene: Scene): void {
-  drawPlayerSprite(scene);
-  drawCollectibleSprite(scene, 'glass', '#00ffff', '#ffffff');
-  drawCollectibleSprite(scene, 'bottle', '#00ff00', '#ffffff');
-  drawGuardianSprite(scene, 'guardian-patrol', '#ff0000');
-  drawGuardianSprite(scene, 'guardian-bounce', '#ff00ff');
-  drawSpikesSprite(scene);
-  drawCandleSprite(scene);
-  drawSparkleSprite(scene);
+  drawPixelMap(scene, 'player-0', PLAYER_0);
+  drawPixelMap(scene, 'player-1', PLAYER_1);
+  drawPixelMap(scene, 'glass', GLASS);
+  drawPixelMap(scene, 'bottle', BOTTLE);
+  drawPixelMap(scene, 'guardian-patrol', GUARDIAN_PATROL);
+  drawPixelMap(scene, 'guardian-bounce', GUARDIAN_BOUNCE);
+  drawPixelMap(scene, 'spikes', SPIKES);
+  drawPixelMap(scene, 'candle', CANDLE);
+  drawPixelMap(scene, 'sparkle', SPARKLE);
+  drawPixelMap(scene, 'snow', SNOW);
+  drawPixelMap(scene, 'window', WINDOW);
+  LIVES_COLORS.forEach((color, i) => {
+    drawPixelMap(scene, `willy-mini-${i}`, WILLY_MINI, { C: color });
+  });
 }
 
 function makeCanvas(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
@@ -27,100 +50,167 @@ function register(scene: Scene, key: string, canvas: HTMLCanvasElement): void {
   scene.textures.addCanvas(key, canvas);
 }
 
-/** Willy: 6x11 AABB, drawn as a small pixel-art sprite. */
-function drawPlayerSprite(scene: Scene): void {
-  const { canvas, ctx } = makeCanvas(6, 11);
-  ctx.clearRect(0, 0, 6, 11);
-  // Head (white)
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(1, 0, 4, 3);
-  // Jacket (bright yellow)
-  ctx.fillStyle = '#ffff54';
-  ctx.fillRect(0, 3, 6, 4);
-  // Pants (dark blue)
-  ctx.fillStyle = '#000075';
-  ctx.fillRect(0, 7, 6, 3);
-  // Shoes (black)
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 10, 6, 1);
-  register(scene, 'player', canvas);
-}
-
-/** Glowing collectible: 8x8 sprite. */
-function drawCollectibleSprite(scene: Scene, key: string, color: string, highlight: string): void {
-  const { canvas, ctx } = makeCanvas(8, 8);
-  ctx.clearRect(0, 0, 8, 8);
-  // Body
-  ctx.fillStyle = color;
-  ctx.fillRect(2, 1, 4, 6);
-  // Highlight
-  ctx.fillStyle = highlight;
-  ctx.fillRect(2, 1, 2, 2);
-  // Base shadow
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(2, 7, 4, 1);
+function drawPixelMap(scene: Scene, key: string, rows: string[], palette: PixelPalette = PIXEL_PALETTE): void {
+  const height = rows.length;
+  const width = Math.max(...rows.map(r => r.length));
+  const { canvas, ctx } = makeCanvas(width, height);
+  ctx.clearRect(0, 0, width, height);
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const color = palette[row[x]];
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  });
   register(scene, key, canvas);
 }
 
-/** Guardian: 8x9 sprite (AABB 6x9). */
-function drawGuardianSprite(scene: Scene, key: string, color: string): void {
-  const { canvas, ctx } = makeCanvas(8, 9);
-  ctx.clearRect(0, 0, 8, 9);
-  ctx.fillStyle = color;
-  ctx.fillRect(1, 0, 6, 7);
-  // Eyes
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(2, 2, 2, 2);
-  ctx.fillRect(5, 2, 2, 2);
-  // Feet
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(1, 7, 6, 2);
-  register(scene, key, canvas);
-}
+/** Willy: top hat, face, yellow jacket, blue trousers. 8x12 canvas over a 6x11 hitbox. */
+const PLAYER_0 = [
+  '..KKKK..',
+  'KKKKKKKK',
+  '..WWWW..',
+  '..WEEW..',
+  '.YYYYYY.',
+  '.YYYYYY.',
+  '.YYYYYY.',
+  '..BBBB..',
+  '..BBBB..',
+  '..B..B..',
+  '..B..B..',
+  '.KK..KK.',
+];
 
-/** Static spikes: 8x8 (6x8 AABB). */
-function drawSpikesSprite(scene: Scene): void {
-  const { canvas, ctx } = makeCanvas(8, 8);
-  ctx.clearRect(0, 0, 8, 8);
-  ctx.fillStyle = '#ff0000';
-  for (let i = 0; i < 4; i++) {
-    const x = i * 2;
-    ctx.beginPath();
-    ctx.moveTo(x, 8);
-    ctx.lineTo(x + 1, 1);
-    ctx.lineTo(x + 2, 8);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 7, 8, 1);
-  register(scene, 'spikes', canvas);
-}
+const PLAYER_1 = [
+  '..KKKK..',
+  'KKKKKKKK',
+  '..WWWW..',
+  '..WEEW..',
+  '.YYYYYY.',
+  '.YYYYYY.',
+  '.YYYYYY.',
+  '..BBBB..',
+  '..BBBB..',
+  '..BBBB..',
+  '..KKKK..',
+  '........',
+];
 
-/** Static candle: 6x8. */
-function drawCandleSprite(scene: Scene): void {
-  const { canvas, ctx } = makeCanvas(6, 8);
-  ctx.clearRect(0, 0, 6, 8);
-  // Flame
-  ctx.fillStyle = '#ffff54';
-  ctx.fillRect(2, 0, 2, 3);
-  ctx.fillStyle = '#ff00ff';
-  ctx.fillRect(3, 0, 1, 2);
-  // Wick
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(2, 3, 2, 1);
-  // Candle body
-  ctx.fillStyle = '#b8b8b8';
-  ctx.fillRect(1, 4, 4, 4);
-  register(scene, 'candle', canvas);
-}
+/** Cocktail glass: 8x8, white outline so it reads on any paper color. */
+const GLASS = [
+  '.WWWWW..',
+  '.WCCCW..',
+  '..WCW...',
+  '...W....',
+  '...W....',
+  '...W....',
+  '.WWWWW..',
+  '........',
+];
+
+/** Bottle: 8x8, white outline so it reads on any paper color. */
+const BOTTLE = [
+  '..WWWW..',
+  '..WGGW..',
+  '.WWGGWW.',
+  '.WGGGGW.',
+  '.WGGGWW.',
+  '.WGGGGW.',
+  '.WWWWWW.',
+  '........',
+];
+
+/** Guardian patrol: spider, 8x9 (AABB 6x9). */
+const GUARDIAN_PATROL = [
+  '.K....K.',
+  'KK.RR.KK',
+  '.KRRRRK.',
+  'RRWRRWRR',
+  'RRRRRRRR',
+  'RRRRRRRR',
+  '.KRRRRK.',
+  'KK.RR.KK',
+  '.K....K.',
+];
+
+/** Guardian bounce: rabbit, 8x9 (AABB 6x9). */
+const GUARDIAN_BOUNCE = [
+  '.M....M.',
+  '.MM..MM.',
+  '.MMMMMM.',
+  '.MWMMWM.',
+  '.MMMMMM.',
+  '.MMMMMM.',
+  '.MMMMMM.',
+  '.KK..KK.',
+  '........',
+];
+
+/** Static spikes: 3 silver razors on a black base, 8x8. */
+const SPIKES = [
+  '........',
+  'W..W..W.',
+  'WC.WC.WC',
+  'WC.WC.WC',
+  'WC.WC.WC',
+  'WC.WC.WC',
+  'WC.WC.WC',
+  'KKKKKKKK',
+];
+
+/** Static candle: 6x8, white dithered body. */
+const CANDLE = [
+  '..YY..',
+  '..YM..',
+  '..KK..',
+  '.WWWW.',
+  '.WKWW.',
+  '.WWKW.',
+  '.WKWW.',
+  '.WWWW.',
+];
 
 /** Sparkle burst: 4x4. */
-function drawSparkleSprite(scene: Scene): void {
-  const { canvas, ctx } = makeCanvas(4, 4);
-  ctx.clearRect(0, 0, 4, 4);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(1, 0, 2, 4);
-  ctx.fillRect(0, 1, 4, 2);
-  register(scene, 'sparkle', canvas);
-}
+const SPARKLE = [
+  '.WW.',
+  'WWWW',
+  'WWWW',
+  '.WW.',
+];
+
+/** Snow decor: white asterisk, 8x8. */
+const SNOW = [
+  '...WW...',
+  'W..WW..W',
+  '.W.WW.W.',
+  '..WWWW..',
+  '..WWWW..',
+  '.W.WW.W.',
+  'W..WW..W',
+  '...WW...',
+];
+
+/** Window decor: bright frame + cross, 8x8. */
+const WINDOW = [
+  'WWWWWWWW',
+  'W......W',
+  'W..WW..W',
+  'WWWWWWWW',
+  'W..WW..W',
+  'W......W',
+  'W......W',
+  'WWWWWWWW',
+];
+
+/** Lives-strip Willy figure: 6x8, C = per-variant color. */
+const WILLY_MINI = [
+  '.CCCC.',
+  'CCCCCC',
+  '.WWWW.',
+  '.WEEW.',
+  '.CCCC.',
+  '.CCCC.',
+  '.CCCC.',
+  '.K..K.',
+];

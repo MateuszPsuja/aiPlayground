@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 
 import { GameScene, type GameEvents, type GameStatus } from './GameScene';
 import { JetSoundService } from '../sound.service';
-import { ROOM_MAP, ROOM_SPECS } from '../rooms';
+import { ROOM_MAP, ROOM_SPECS, TOTAL_GLASSES } from '../rooms';
 
 const SOLID_TILES = new Set(['#', '=', 'S']);
 
@@ -119,5 +119,35 @@ describe('GameScene', () => {
         expect(SOLID_TILES.has(tile)).toBeFalse();
       }
     }
+  });
+
+  it('gives every room a render theme', () => {
+    for (const spec of ROOM_SPECS) {
+      const room = ROOM_MAP[spec.id];
+      expect(room.theme).toBeDefined();
+      expect(typeof room.theme.paper).toBe('number');
+      expect(typeof room.theme.wall).toBe('number');
+      expect(typeof room.theme.shelf).toBe('number');
+    }
+  });
+
+  it('registers the status-strip and decor textures', () => {
+    const keys = [
+      'player-0',
+      'player-1',
+      'willy-mini-0',
+      'willy-mini-1',
+      'willy-mini-2',
+      'willy-mini-3',
+      'snow',
+      'window',
+    ];
+    for (const key of keys) {
+      expect(scene.textures.exists(key)).toBeTrue();
+    }
+  });
+
+  it('still has 24 collectibles in total', () => {
+    expect(TOTAL_GLASSES).toBe(24);
   });
 });

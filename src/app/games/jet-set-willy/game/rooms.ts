@@ -1,11 +1,20 @@
 import { COLS, COL_15, COL_16, ROWS } from './constants';
 
 export type ExitDirection = 'top' | 'bottom' | 'left' | 'right';
+export type DecorGlyph = 'snow' | 'window';
+
+export interface RoomTheme {
+  paper: number;
+  wall: number;
+  shelf: number;
+  decor?: DecorGlyph[];
+}
 
 export interface RoomSpec {
   id: string;
   name: string;
   exits?: Partial<Record<ExitDirection, string>>;
+  theme?: RoomTheme;
   pits?: [number, number][];
   platforms?: { col: number; row: number; len: number }[];
   stairs?: { col: number; row: number; dir: 'left' | 'right'; steps: number }[];
@@ -26,6 +35,7 @@ export interface RoomDef {
   name: string;
   map: string[];
   exits: Partial<Record<ExitDirection, string>>;
+  theme: RoomTheme;
   spawn: { col: number; row: number };
   ropes: { col: number; row: number; length: number; maxLength: number; initialAngle: number }[];
   hazards: { col: number; row: number; type: 'spikes' | 'candle' }[];
@@ -39,6 +49,7 @@ export interface RoomDef {
 }
 
 const DEFAULT_ROPE_MAX_LENGTH = 156;
+const DEFAULT_THEME: RoomTheme = { paper: 1, wall: 7, shelf: 13 };
 
 export function buildRoom(spec: RoomSpec): RoomDef {
   const exits = spec.exits ?? {};
@@ -98,6 +109,7 @@ export function buildRoom(spec: RoomSpec): RoomDef {
     name: spec.name,
     map: rows.map(r => r.join('')),
     exits,
+    theme: { ...DEFAULT_THEME, ...spec.theme },
     spawn: spec.spawn,
     ropes: (spec.ropes ?? []).map(r => ({
       col: r.col,
@@ -122,6 +134,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'bathroom',
     name: 'Bathroom',
     exits: { bottom: 'first-landing' },
+    theme: { paper: 13, wall: 7, shelf: 14, decor: ['window', 'window'] },
     platforms: [{ col: 4, row: 18, len: 7 }],
     stairs: [{ col: 24, row: 22, dir: 'right', steps: 3 }],
     collectibles: [
@@ -135,6 +148,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'first-landing',
     name: 'First Landing',
     exits: { top: 'bathroom', bottom: 'the-hall' },
+    theme: { paper: 1, wall: 14, shelf: 13 },
     platforms: [
       { col: 2, row: 18, len: 7 },
       { col: 24, row: 18, len: 7 },
@@ -153,6 +167,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'the-hall',
     name: 'The Hall',
     exits: { top: 'first-landing', left: 'west-of-kitchen', right: 'the-chapel' },
+    theme: { paper: 2, wall: 14, shelf: 6 },
     platforms: [
       { col: 2, row: 18, len: 11 },
       { col: 20, row: 18, len: 11 },
@@ -171,6 +186,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'west-of-kitchen',
     name: 'West of Kitchen',
     exits: { right: 'the-hall', bottom: 'cold-store' },
+    theme: { paper: 4, wall: 14, shelf: 13 },
     platforms: [{ col: 2, row: 18, len: 8 }],
     stairs: [{ col: 20, row: 22, dir: 'right', steps: 3 }],
     guardians: [{ col: 14, row: 15, type: 'patrol-v', range: [15, 22] }],
@@ -189,6 +205,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'cold-store',
     name: 'Cold Store',
     exits: { top: 'west-of-kitchen' },
+    theme: { paper: 9, wall: 13, shelf: 12, decor: ['snow', 'snow', 'snow', 'snow', 'snow', 'snow'] },
     platforms: [
       { col: 4, row: 18, len: 9 },
       { col: 20, row: 18, len: 10 },
@@ -211,6 +228,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'the-chapel',
     name: 'The Chapel',
     exits: { left: 'the-hall', bottom: 'the-beach' },
+    theme: { paper: 3, wall: 14, shelf: 13 },
     platforms: [{ col: 4, row: 18, len: 8 }],
     ropes: [{ col: 22, row: 2, length: 150, maxLength: 156 }],
     hazards: [
@@ -230,6 +248,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'the-beach',
     name: 'The Beach',
     exits: { top: 'the-chapel', bottom: 'the-bedroom' },
+    theme: { paper: 5, wall: 14, shelf: 6, decor: ['snow', 'snow', 'snow', 'snow'] },
     pits: [
       [4, 6],
       [26, 28],
@@ -252,6 +271,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     id: 'the-bedroom',
     name: 'The Bedroom',
     exits: { top: 'the-beach' },
+    theme: { paper: 8, wall: 13, shelf: 14 },
     platforms: [
       { col: 4, row: 18, len: 8 },
       { col: 20, row: 18, len: 8 },

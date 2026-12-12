@@ -11,7 +11,7 @@ import {
 import Phaser from 'phaser';
 import { JetSoundService } from './game/sound.service';
 import { GameScene, type GameStatus, type GameEvents } from './game/scene/GameScene';
-import { LIVES } from './game/constants';
+import { LIVES, DESIGN_W, DESIGN_H, SCALE } from './game/constants';
 import { TOTAL_GLASSES } from './game/rooms';
 
 @Component({
@@ -59,12 +59,15 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
     this.scene = new GameScene(this.sound, events);
     this.game = new Phaser.Game({
       type: Phaser.CANVAS,
-      width: 256,
-      height: 192,
+      width: DESIGN_W * SCALE,
+      height: DESIGN_H * SCALE,
       parent: this.container.nativeElement,
       scene: [this.scene],
       pixelArt: true,
       backgroundColor: '#000000',
+      render: {
+        roundPixels: true,
+      },
     });
   }
 
