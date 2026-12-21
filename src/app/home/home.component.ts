@@ -118,6 +118,15 @@ export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {
             'M4.5 6.5h15v4.5h-15Z',
             'M10.5 11h3v7h-3Z'
           ]
+        },
+        {
+          path: '/games/snake',
+          title: 'Snake 3D',
+          description: 'Classic Snake rendered as 3D cubes — keyboard or touch, with synthesized sounds.',
+          iconPaths: [
+            'M12 2.75 20.25 7v10L12 21.25 3.75 17V7L12 2.75Zm0 2.3L5.75 8.2v7.6L12 19l6.25-3.2v-7.6L12 5.05Z',
+            'M4.5 12h3v3h-3zM10.5 12h3v3h-3zM16.5 12h3v3h-3z'
+          ]
         }
       ]
     },
