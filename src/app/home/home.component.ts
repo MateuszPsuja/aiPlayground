@@ -33,7 +33,7 @@ export interface HomeFeatureGroup {
   imports: [RouterModule],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true
 })
 export class HomeComponent implements OnInit, OnDestroy, AfterViewInit {

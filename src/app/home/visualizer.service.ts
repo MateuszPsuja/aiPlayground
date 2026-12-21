@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 
 interface RainColumn {
   /** Head position in cell units (float). */
@@ -23,20 +23,22 @@ export class VisualizerService {
   private static readonly HEAD_COLOR = '#7dffdc';
   private static readonly TRAIL_COLOR = '#0f9e8e';
   private static readonly ACCENT_COLORS = ['#8b5cf6', '#ec4899'];
-  private static readonly FADE_COLOR = 'rgba(5, 5, 16, 0.12)';
+  private static readonly FADE_COLOR = 'rgba(5, 5, 16, 0.05)';
   private static readonly BG_COLOR = 'rgb(5, 5, 16)';
+  private static readonly FRAME_INTERVAL_MS = 1000 / 60;
+
+  private ngZone = inject(NgZone);
 
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private animationFrameId: number | null = null;
   private resizeHandler: (() => void) | null = null;
+  private visibilityHandler: (() => void) | null = null;
   private columns: RainColumn[] = [];
   private cols = 0;
   private rows = 0;
-
-  constructor() {
-    this.initCanvas();
-  }
+  private running = false;
+  private lastFrameTime = 0;
 
   private initCanvas(): void {
     this.canvas = document.createElement('canvas');
@@ -92,7 +94,7 @@ export class VisualizerService {
   private makeColumn(y: number): RainColumn {
     return {
       y,
-      speed: 0.25 + Math.random() * 0.65,
+      speed: 0.4 + Math.random() * 0.8,
       length: 6 + Math.floor(Math.random() * 13),
       drawnY: -1
     };
@@ -109,10 +111,18 @@ export class VisualizerService {
       this.drawStaticFrame();
       return;
     }
-    this.animate();
+    if (this.running) {
+      return;
+    }
+    this.running = true;
+    this.lastFrameTime = 0;
+    this.visibilityHandler = () => this.onVisibilityChange();
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    this.ngZone.runOutsideAngular(() => this.animate(performance.now()));
   }
 
   stopVisualization(): void {
+    this.running = false;
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
@@ -121,12 +131,28 @@ export class VisualizerService {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
     }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
     if (this.canvas && this.canvas.parentNode) {
       this.canvas.parentNode.removeChild(this.canvas);
     }
     this.canvas = null;
     this.ctx = null;
     this.columns = [];
+    this.lastFrameTime = 0;
+  }
+
+  private onVisibilityChange(): void {
+    if (document.hidden) {
+      if (this.animationFrameId !== null) {
+        cancelAnimationFrame(this.animationFrameId);
+        this.animationFrameId = null;
+      }
+    } else if (this.running && this.animationFrameId === null && this.ctx && this.canvas) {
+      this.ngZone.runOutsideAngular(() => this.animate(performance.now()));
+    }
   }
 
   private reducedMotionEnabled(): boolean {
@@ -136,53 +162,46 @@ export class VisualizerService {
     );
   }
 
-  private animate(): void {
-    if (!this.ctx || !this.canvas) {
+  private animate(timestamp: number): void {
+    if (!this.running || !this.ctx || !this.canvas) {
       return;
     }
-    const ctx = this.ctx;
-    const rows = this.rows;
+    if (timestamp - this.lastFrameTime >= VisualizerService.FRAME_INTERVAL_MS) {
+      this.lastFrameTime = timestamp;
+      const ctx = this.ctx;
+      const rows = this.rows;
 
-    ctx.fillStyle = VisualizerService.FADE_COLOR;
-    ctx.fillRect(0, 0, this.cols, rows);
+      ctx.fillStyle = VisualizerService.FADE_COLOR;
+      ctx.fillRect(0, 0, this.cols, rows);
 
-    for (let i = 0; i < this.columns.length; i++) {
-      const col = this.columns[i];
-      const head = Math.floor(col.y);
-      const newCell = head !== col.drawnY;
-      col.drawnY = head;
-
-      for (let k = 0; k < col.length; k++) {
-        const cellY = head - k;
-        if (cellY < 0 || cellY >= rows) {
-          continue;
-        }
-        if (k === 0) {
-          if (newCell && Math.random() < 0.05) {
+      for (let i = 0; i < this.columns.length; i++) {
+        const col = this.columns[i];
+        const head = Math.floor(col.y);
+        // Draw only the head cell; the per-frame fade darkens older cells,
+        // which forms the trail. Columns that have not entered a new cell
+        // are skipped entirely.
+        if (head !== col.drawnY && head >= 0 && head < rows) {
+          if (Math.random() < 0.05) {
             ctx.fillStyle =
               VisualizerService.ACCENT_COLORS[Math.random() < 0.5 ? 0 : 1];
           } else {
             ctx.fillStyle = VisualizerService.HEAD_COLOR;
           }
-          ctx.globalAlpha = 1;
-        } else {
-          ctx.fillStyle = VisualizerService.TRAIL_COLOR;
-          ctx.globalAlpha = Math.max(0.04, 0.5 * (1 - k / col.length));
+          ctx.fillRect(i, head, 1, 1);
         }
-        ctx.fillRect(i, cellY, 1, 1);
-      }
-      ctx.globalAlpha = 1;
+        col.drawnY = head;
 
-      col.y += col.speed;
-      if (col.y > rows + col.length) {
-        col.y = -Math.random() * rows * 0.6 - col.length;
-        col.speed = 0.25 + Math.random() * 0.65;
-        col.length = 6 + Math.floor(Math.random() * 13);
-        col.drawnY = -1;
+        col.y += col.speed;
+        if (col.y > rows + col.length) {
+          col.y = -Math.random() * rows * 0.6 - col.length;
+          col.speed = 0.4 + Math.random() * 0.8;
+          col.length = 6 + Math.floor(Math.random() * 13);
+          col.drawnY = -1;
+        }
       }
     }
 
-    this.animationFrameId = requestAnimationFrame(() => this.animate());
+    this.animationFrameId = requestAnimationFrame(t => this.animate(t));
   }
 
   /** One deterministic frame for prefers-reduced-motion; no rAF loop. */

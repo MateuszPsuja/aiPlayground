@@ -1,11 +1,17 @@
 /* You can add global styles to this file, and also import other style files */
-@use 'bootstrap/scss/bootstrap' as *;
-
 html, body {
   height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 body {
