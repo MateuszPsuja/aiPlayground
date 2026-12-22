@@ -9,6 +9,10 @@ interface RainColumn {
   length: number;
   /** Integer head cell of the previous frame, used to roll accents once per new cell. */
   drawnY: number;
+  /** Whether the column is currently raining; inactive columns wait to restart. */
+  active: boolean;
+  /** Frames remaining before an inactive column restarts. */
+  respawnIn: number;
 }
 
 @Injectable({
@@ -20,12 +24,13 @@ export class VisualizerService {
   private static readonly MAX_COLUMNS = 400;
   private static readonly MAX_ROWS = 220;
 
-  private static readonly HEAD_COLOR = '#7dffdc';
-  private static readonly TRAIL_COLOR = '#0f9e8e';
-  private static readonly ACCENT_COLORS = ['#8b5cf6', '#ec4899'];
+  private static readonly HEAD_COLOR = '#6bff8f';
+  private static readonly TRAIL_COLOR = '#22c55e';
   private static readonly FADE_COLOR = 'rgba(5, 5, 16, 0.05)';
   private static readonly BG_COLOR = 'rgb(5, 5, 16)';
   private static readonly FRAME_INTERVAL_MS = 1000 / 60;
+  /** Fraction of columns raining at any time; the rest wait before restarting. */
+  private static readonly COLUMN_DENSITY = 0.3;
 
   private ngZone = inject(NgZone);
 
@@ -87,17 +92,35 @@ export class VisualizerService {
   private buildColumns(): void {
     this.columns = [];
     for (let i = 0; i < this.cols; i++) {
-      this.columns.push(this.makeColumn(Math.random() * this.rows));
+      const active = Math.random() < VisualizerService.COLUMN_DENSITY;
+      this.columns.push(
+        this.makeColumn(active ? Math.random() * this.rows : -1, active)
+      );
     }
   }
 
-  private makeColumn(y: number): RainColumn {
+  private makeColumn(y: number, active: boolean): RainColumn {
     return {
       y,
-      speed: 0.4 + Math.random() * 0.8,
-      length: 6 + Math.floor(Math.random() * 13),
-      drawnY: -1
+      speed: this.randomSpeed(),
+      length: this.randomLength(),
+      drawnY: -1,
+      active,
+      respawnIn: active ? 0 : this.randomRespawnDelay()
     };
+  }
+
+  private randomSpeed(): number {
+    return 0.6 + Math.random() * 1.0;
+  }
+
+  private randomLength(): number {
+    return 6 + Math.floor(Math.random() * 13);
+  }
+
+  /** 1–10 s of waiting before an inactive column restarts. */
+  private randomRespawnDelay(): number {
+    return 60 + Math.floor(Math.random() * 540);
   }
 
   startVisualization(): void {
@@ -176,27 +199,39 @@ export class VisualizerService {
 
       for (let i = 0; i < this.columns.length; i++) {
         const col = this.columns[i];
+        if (!col.active) {
+          if (--col.respawnIn <= 0) {
+            col.y = -Math.random() * rows * 0.6 - col.length;
+            col.speed = this.randomSpeed();
+            col.length = this.randomLength();
+            col.drawnY = -1;
+            col.active = true;
+          }
+          continue;
+        }
         const head = Math.floor(col.y);
         // Draw only the head cell; the per-frame fade darkens older cells,
         // which forms the trail. Columns that have not entered a new cell
         // are skipped entirely.
         if (head !== col.drawnY && head >= 0 && head < rows) {
-          if (Math.random() < 0.05) {
-            ctx.fillStyle =
-              VisualizerService.ACCENT_COLORS[Math.random() < 0.5 ? 0 : 1];
-          } else {
-            ctx.fillStyle = VisualizerService.HEAD_COLOR;
-          }
+          ctx.fillStyle = VisualizerService.HEAD_COLOR;
           ctx.fillRect(i, head, 1, 1);
         }
         col.drawnY = head;
 
         col.y += col.speed;
         if (col.y > rows + col.length) {
-          col.y = -Math.random() * rows * 0.6 - col.length;
-          col.speed = 0.4 + Math.random() * 0.8;
-          col.length = 6 + Math.floor(Math.random() * 13);
-          col.drawnY = -1;
+          if (Math.random() < VisualizerService.COLUMN_DENSITY) {
+            col.y = -Math.random() * rows * 0.6 - col.length;
+            col.speed = this.randomSpeed();
+            col.length = this.randomLength();
+            col.drawnY = -1;
+          } else {
+            col.active = false;
+            col.y = -1;
+            col.respawnIn = this.randomRespawnDelay();
+            col.drawnY = -1;
+          }
         }
       }
     }
@@ -218,6 +253,9 @@ export class VisualizerService {
     for (let i = 0; i < this.columns.length; i++) {
       // Deterministic pseudo-random layout seeded by column index.
       const seed = (i * 2654435761) % 1000;
+      if (seed % 10 >= 3) {
+        continue; // Keep only ~COLUMN_DENSITY of columns, like the animation.
+      }
       const head = (seed * 7) % rows;
       const length = 6 + (seed % 13);
       for (let k = 0; k < length; k++) {
@@ -226,10 +264,7 @@ export class VisualizerService {
           continue;
         }
         if (k === 0) {
-          ctx.fillStyle =
-            seed % 20 === 0
-              ? VisualizerService.ACCENT_COLORS[i % VisualizerService.ACCENT_COLORS.length]
-              : VisualizerService.HEAD_COLOR;
+          ctx.fillStyle = VisualizerService.HEAD_COLOR;
           ctx.globalAlpha = 1;
         } else {
           ctx.fillStyle = VisualizerService.TRAIL_COLOR;
